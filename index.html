@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Framebuildify PM Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Detailed view: the full table with every column, filters and search. */
+.dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.dstat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.dstat b { display: block; font: 600 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.dstat span { font-size: 11.5px; color: var(--ink2); }
+.dstat.hot b { color: var(--warn); }
+.dcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; margin-bottom: 12px; }
+.dbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dbar input { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--bg); }
+.dpills { display: flex; flex-wrap: wrap; gap: 4px; }
+.dpill { border: 1px solid var(--line); background: var(--surface); color: var(--ink2); border-radius: 999px; padding: 3px 11px; font-size: 12px; cursor: pointer; }
+.dpill b { color: var(--ink); margin-left: 3px; }
+.dpill[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.dpill[aria-pressed="true"] b { color: var(--surface); }
+.dscroll { overflow-x: auto; }
+.dt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.dt th { text-align: left; font-weight: 600; font-size: 11px; color: var(--muted); padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dt td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dt td.n, .dt th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.dt td.nm { font-weight: 600; }
+.dt td.ac { white-space: nowrap; text-align: right; }
+.dt td.ac button { margin-left: 4px; }
+.dt tr.rw td { background: color-mix(in srgb, var(--warn) 6%, transparent); }
+.sb { border: 0; border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.sb.ok { background: var(--good); color: #fff; } .sb.no { background: var(--bad-bg); color: var(--accent); } .sb.soft { background: var(--panel); color: var(--ink); }
+.dt tr.rf td { background: var(--panel); }
+.dt tr.rf form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.dt tr.rf label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ink2); }
+.dt tr.rf .wide { flex: 1 1 280px; }
+.dt tr.rf input, .dt tr.rf select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface); width: 100%; }
+#hist, #undo, #whyv { width: min(560px, calc(100vw - 32px)); } #wk { width: min(760px, calc(100vw - 32px)); }
+.wkh { font-size: 13px; margin: 12px 0 4px; }
+.tick { flex-direction: row !important; align-items: center; gap: 8px !important; cursor: pointer; font-weight: 500; }
+.tick input { width: 16px !important; height: 16px; accent-color: var(--good); }
+.ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.ul li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ul li > div { flex: 1; min-width: 0; } .ul li small { display: block; color: var(--muted); font-size: 11.5px; }
+/* Layout: a calm, single-column review queue. Three small tiles on top choose the list; each video is one big card with two buttons. */
+:root {
+  --bg: #f4f4f6; --surface: #ffffff; --panel: #f1f1f4; --ink: #23242a; --ink2: #5a5c64; --muted: #8b8d95; --line: #e4e4e9;
+  --accent: #d92c20; --good: #1c8748; --good-bg: #e7f4ec; --warn: #c9600f; --warn-bg: #fdf0e4; --bad-bg: #fbe9e7;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif; --body: Inter, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17171b; --surface: #212127; --panel: #2a2a31; --ink: #ffffff; --ink2: #c9c9d0; --muted: #94959d; --line: #34343b;
+  --accent: #f25549; --good: #4fc98b; --good-bg: #1d3a2b; --warn: #f5a25e; --warn-bg: #3b2a1b; --bad-bg: #3d2220; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #17171b; --surface: #212127; --panel: #2a2a31; --ink: #ffffff; --ink2: #c9c9d0; --muted: #94959d; --line: #34343b;
+  --accent: #f25549; --good: #4fc98b; --good-bg: #1d3a2b; --warn: #f5a25e; --warn-bg: #3b2a1b; --bad-bg: #3d2220; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--body); }
+.wrap.wide { max-width: 1280px; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 18px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+button, select, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top h1 { font-size: 22px; }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.me { display: flex; align-items: center; gap: 8px; }
+.me select { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 10px; }
+.icon { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; color: var(--ink2); }
+.icon svg { width: 17px; height: 17px; }
+.icon.spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tile.e b { color: var(--accent); } .tile.e.z b { color: var(--muted); }
+.errbox { margin: 6px 0 0; font-size: 12px; color: var(--accent); }
+/* Clients table: videos done / weekly target per week, coloured like the CEO dashboard. */
+.cw { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; min-width: 0; }
+.cwh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; } .cwh h2 { font-size: 13px; display: inline; } .cwh div span { font-size: 11.5px; color: var(--muted); margin-left: 6px; }
+.mpick { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px; font-size: 12.5px; }
+.mpick button { border: 0; background: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 15px; } .mpick button:hover:not(:disabled) { background: var(--panel); } .mpick button:disabled { opacity: .3; cursor: default; }
+.cwt { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 12.5px; min-width: 860px; }
+.cwt th { font-size: 11.5px; font-weight: 600; text-align: left; padding: 2px 6px; vertical-align: bottom; } .cwt th small, .cwt td small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.cwt td { padding: 6px 7px; vertical-align: top; } .cwt td.cn { font-weight: 600; white-space: nowrap; } .cwt .n { text-align: right; white-space: nowrap; } .cwt td.n small { display: inline; }
+.cg { border-radius: 6px; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 72px; }
+.cwt th { white-space: nowrap; } .cg b { font: 700 15px var(--display); } .cg small { display: inline !important; }
+.cg .bar { height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, transparent); margin-top: 4px; overflow: hidden; } .cg .bar i { display: block; height: 100%; border-radius: 4px; }
+.cg.low { background: color-mix(in srgb, var(--accent) 12%, transparent); } .cg.low .bar i { background: var(--accent); }
+.cg.mid { background: color-mix(in srgb, var(--warn) 13%, transparent); } .cg.mid .bar i { background: var(--warn); }
+.cg.hit { background: color-mix(in srgb, var(--good) 16%, transparent); } .cg.hit .bar i { background: var(--good); }
+.cg.over { background: color-mix(in srgb, var(--good) 30%, transparent); } .cg.over .bar i { background: var(--good); }
+.cg.now { box-shadow: inset 0 0 0 1.5px var(--ink2); } .cg.future { cursor: default; } .cg:hover:not(.future) { filter: brightness(1.12); }
+.cwt td.st { min-width: 150px; } .mut { color: var(--muted); }
+.chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: 11.5px; } .chip.g { color: var(--good); border-color: currentColor; } .chip.o { color: var(--warn); border-color: currentColor; } .chip.r { color: var(--accent); border-color: currentColor; }
+.why { margin: 4px 0 0; font-size: 11.5px; color: var(--ink2); } .why b { color: var(--ink); }
+.cwt td.wb { min-width: 190px; max-width: 260px; } .cwt td.wb .why { margin: 0; } .cwt td.wb .why small { display: block; }
+.whyreq { border: 1px solid var(--accent); background: var(--bad-bg); color: var(--accent); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.whyreq b { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; margin-left: 4px; opacity: .85; }
+.subw { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.whysub { flex: none; border: 1px solid var(--good); color: var(--good); background: var(--good-bg); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.whysub:hover { background: var(--good); color: #fff; }
+.why1 { font-size: 11.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.whyedit { border: 0; background: none; color: var(--muted); font-size: 11.5px; padding: 2px 0; cursor: pointer; text-decoration: underline; }
+.whybar { background: var(--bad-bg); color: var(--accent); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; } .whybar b { font-weight: 600; }
+#dcw { padding: 12px 14px; }
+/* Approved this month: one dropdown per week. */
+details.wk { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
+details.wk > summary { cursor: pointer; padding: 11px 14px; display: flex; align-items: baseline; gap: 4px; font-weight: 600; list-style: none; }
+details.wk > summary::-webkit-details-marker { display: none; } details.wk > summary::before { content: '▸'; color: var(--muted); margin-right: 6px; } details.wk[open] > summary::before { content: '▾'; }
+details.wk > summary span { color: var(--muted); font-weight: 400; } details.wk > summary > b { color: var(--good); margin-left: auto; }
+details.wk .list { padding: 0 10px 10px; } details.wk .card { box-shadow: none; }
+.dt tr.wkr td { background: var(--panel); font-weight: 600; cursor: pointer; } .dt tr.wkr span { color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 561px) and (max-width: 760px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile.i b { color: var(--ink2); }
+.me .big { padding: 7px 12px; }
+.tile { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; }
+.tile b { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile span { font-size: 12px; color: var(--ink2); }
+.tile[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tile.w b { color: var(--warn); } .tile.s b { color: var(--accent); } .tile.a b { color: var(--good); }
+.list { display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.card.open { grid-template-columns: auto minmax(0, 1fr); }
+.av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 15px var(--display); flex: none; }
+.info { min-width: 0; cursor: pointer; background: none; border: 0; text-align: left; padding: 0; }
+.info h3 { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink2); }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
+.tag.late { background: var(--bad-bg); color: var(--accent); } .tag.wait { background: var(--warn-bg); color: var(--warn); } .tag.ok { background: var(--good-bg); color: var(--good); }
+.dots { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.acts { display: flex; gap: 8px; }
+[hidden] { display: none !important; }
+.big { border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.big svg { width: 16px; height: 16px; }
+.big.ok { background: var(--good); color: #fff; }
+.big.no { background: var(--bad-bg); color: var(--accent); }
+.big.soft { background: var(--panel); color: var(--ink); }
+.panel { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+.panel textarea { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--bg); resize: vertical; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips label { cursor: pointer; }
+.chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chips span { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.chips input:checked + span { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+.tl { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.tl li { position: relative; font-size: 13px; }
+.tl li::before { content: ""; position: absolute; left: -22px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); border: 2px solid var(--surface); }
+.tl li.r::before { background: var(--accent); } .tl li.d::before { background: var(--good); } .tl li.e::before { background: #6c8ef5; }
+.tl small { color: var(--muted); }
+.empty { text-align: center; padding: 28px 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: 16px; }
+.empty svg { width: 96px; height: 96px; }
+.empty h2 { font-size: 17px; margin-top: 6px; }
+.empty p { margin: 4px 0 0; color: var(--ink2); font-size: 13px; }
+.notice { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+.notice ol { margin: 6px 0 0; padding-left: 18px; color: var(--ink2); }
+.more { justify-self: center; background: none; border: 0; color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 13px; }
+dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 16px; }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { display: grid; gap: 10px; }
+.dlg label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink2); }
+.dlg select, .dlg input, .dlg textarea { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); width: 100%; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-size: 13px; max-width: calc(100vw - 32px); z-index: 5; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+@media (max-width: 560px) { .card { grid-template-columns: auto minmax(0, 1fr); } .acts { grid-column: 1 / -1; } .acts .big { flex: 1; justify-content: center; } .tile b { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .icon.spin svg { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div><h1>PM Review</h1><p id="sub">Loading the editors’ EODs…</p></div>
+    <div class="me"><button class="big soft" type="button" id="undobtn" hidden title="Undo a decision">↶ Undo <b id="undo-n" style="color:var(--muted)"></b></button><button class="big soft" type="button" id="mode" aria-pressed="false">Detailed view</button><button class="big ok" type="button" id="addtop">+ Add</button><select id="pm" aria-label="Reviewing as"><option>Zayed</option><option>Arpon</option></select>
+      <button class="icon" type="button" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button></div>
+  </header>
+  <div id="notice" hidden></div>
+  <div id="simple"><section class="cw" id="cw" aria-label="This month by client"></section><nav class="tiles" id="tiles" aria-label="Show"></nav>
+  <section class="list" id="list" aria-live="polite" style="margin-top:16px"></section></div>
+  <div id="detail" hidden>
+    <div class="dstats" id="dstats"></div>
+    <section class="dcard cw" id="dcw" aria-label="Clients by week"></section>
+    <section class="dcard"><div class="dbar"><div class="dpills" id="dpills" role="group" aria-label="Show"></div>
+      <label class="hint" for="dq">Search <input id="dq" type="search" placeholder="Content, editor or client"></label></div>
+      <div class="dscroll"><table class="dt"><thead><tr><th>Content</th><th>Editor</th><th>Client</th><th>Editor's latest</th><th>Your last decision</th><th class="n">Revisions</th><th class="n">Waiting</th><th>Updated</th><th></th></tr></thead><tbody id="drows"></tbody></table></div></section>
+    <section class="dcard" id="dbareCard" hidden><h2 style="font-size:13px">EODs without content names</h2><p class="hint">SMMA: Approve approves every video of that day; Count lets you split approved and sent for revision. Ads: Review logs a decision for one video by name. Reviewed EODs leave this list.</p>
+      <div class="dscroll"><table class="dt"><thead><tr><th>Date</th><th>Editor</th><th>Client</th><th class="n">Videos</th><th class="n">Approved</th><th class="n">Sent for revision</th><th></th></tr></thead><tbody id="dbare"></tbody></table></div></section>
+  </div>
+  <button class="more" type="button" id="addbtn">Add a revision or approval the editor didn’t report</button>
+</div>
+
+<dialog id="add" aria-labelledby="a-t"><form class="dlg" id="addform" autocomplete="off">
+  <h2 id="a-t" style="font-size:16px">Add a revision or approval</h2><p class="hint">For anything an editor missed in their EOD.</p>
+  <label for="a-ed">Editor<select id="a-ed" name="editor"></select></label>
+  <label for="a-cl">Client<select id="a-cl" name="client"></select></label>
+  <label class="tick" for="a-other"><input type="checkbox" id="a-other" name="other"> Other work, not a video edit</label>
+  <label for="a-name"><span id="a-name-l">Content name</span><input id="a-name" name="name" list="names" required placeholder="e.g. VSL B062"></label>
+  <div class="chips" role="radiogroup" aria-label="Decision" id="a-dec"><label><input type="radio" name="result" value="revision" checked><span>↺ Revision</span></label><label><input type="radio" name="result" value="done"><span>✓ Approve</span></label></div>
+  <label for="a-note" id="a-note-l">What was in the revision (required)<textarea id="a-note" name="note" maxlength="500" rows="3" required placeholder="e.g. Hook too slow, captions off after 0:40, wrong music"></textarea></label>
+  <div class="chips" role="radiogroup" aria-label="Cause" id="a-causes"></div>
+  <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
+</form><datalist id="names"></datalist></dialog>
+<dialog id="batch" aria-labelledby="b-t"><form class="dlg" id="batchform" autocomplete="off">
+  <h2 id="b-t" style="font-size:16px">Review this EOD</h2><p class="hint" id="b-s"></p>
+  <div class="row" style="gap:10px"><label for="b-ok" style="flex:1">How many approved<input id="b-ok" name="ok" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+    <label for="b-rev" style="flex:1">How many sent for revision<input id="b-rev" name="rev" type="number" min="0" step="1" value="0" inputmode="numeric"></label></div>
+  <label for="b-note" id="b-note-l">What was in the revisions (required)<textarea id="b-note" name="note" maxlength="500" rows="3" placeholder="e.g. 2 had wrong captions, 1 needed a faster hook"></textarea></label>
+  <div class="chips" role="radiogroup" aria-label="Cause" id="b-causes"></div>
+  <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
+</form></dialog>
+<dialog id="undo" aria-labelledby="u-t"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="u-t" style="font-size:16px">Undo a decision</h2><p class="hint">Your last 15 decisions, newest first. Undo cancels it in the sheet, and the video goes back to where it was.</p></div><button class="big soft" type="button" data-close aria-label="Close">✕</button></div><ul class="ul" id="u-l"></ul></dialog>
+<dialog id="why" aria-labelledby="y-t"><form class="dlg" id="whyform" autocomplete="off">
+  <h2 id="y-t" style="font-size:16px"></h2><p class="hint" id="y-s"></p>
+  <label for="y-text">Why is this client behind? (required)<textarea id="y-text" name="why" rows="4" maxlength="600" minlength="10" required placeholder="e.g. Client sent the raw footage late; 3 videos waiting on their feedback"></textarea></label>
+  <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
+</form></dialog>
+<dialog id="whyv" aria-labelledby="wv-t"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="wv-t" style="font-size:16px"></h2><p class="hint" id="wv-s"></p></div><button class="big soft" type="button" data-close aria-label="Close">✕</button></div>
+  <p id="wv-b" style="margin:10px 0;font-size:14px;white-space:pre-wrap"></p><div class="row"><button class="big soft" type="button" id="wv-edit">Edit reason</button></div></dialog>
+<dialog id="wk" aria-labelledby="wk-t"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="wk-t" style="font-size:16px"></h2><p class="hint" id="wk-s"></p></div><button class="big soft" type="button" data-close aria-label="Close">✕</button></div><div id="wk-b" style="margin-top:8px"></div></dialog>
+<dialog id="hist" aria-labelledby="h-t"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="h-t" style="font-size:16px"></h2><p class="hint" id="h-s"></p></div><button class="big soft" type="button" data-close aria-label="Close">✕</button></div><ul class="tl" id="h-l" style="margin-top:10px"></ul></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// Sheets read through the viewer's Google Drive connector.
+const SHEETS = { eod: ['1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k', '1OoiTvZ4VT_Hnws3z_PWUCADLVJXLmiq-c5UR2kDrNDQ', '1LlUFMgjZ1lklVPkcoSNtQt81rKI0UOzCTX091EkF36g'], input: '1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw' };
+// The Client & Editor Input form: its pre-fill field numbers and exact choices.
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScLaL3_wgJmIq2gEssljmw7rgcB5QLMNZPY7PIaeW5wUQppxA/viewform';
+const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 1416180093, name: 325503319, result: 2094603367, round: 506462524, notes: 1322960637, cause: 2030159497, other: 15658426 };
+const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy'];
+const CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
+const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision' };
+const CAUSES = [['Editor mistake', 'Editor mistake – quality issue, skipped the brief or the PM Loom summary, didn\'t update the PM'], ['Client change', 'Client change – the client changed it, not a team error'], ['Unclear brief', 'Unclear brief – PM, editor or senior editor misread the brief']];
+const APPROVED_CAUSE = 'No revision (approved)';
+// Project Manager EOD: videos delivered per client, each client's status and why one is behind. Only readable by people it is shared with.
+const PMEOD_SHEET = '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ';
+const PMEOD_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe9lV9zSNRaOWf_quzD2XO7TiMTFUC05jB8fK65tRQiNU1Sgw/viewform';
+const PMEOD_F = { date: 1180720396, name: 1388568882, behind: 251005635 };
+// Weekly video targets, copied from the CEO dashboard's Clients page on 29 Nov 2026. Change them here when a target changes.
+const TARGETS = { 'Andrew': 30, 'Cheddar': 30, 'JAY': 1, 'Kittyspout': 5, 'Timoo Armoo': 50, 'YSO Ecommerce': 7, 'Zafira Organics LTD': 7 };
+const FIRST_MONTH = '2026-11';
+// Everything counts from 26 Nov 2026: earlier entries were testing (user, 29 Nov 2026).
+const DATA_FROM = '2026-11-26';
+// "Client behind – reasons" form + sheet: the PM must say why a client is behind its weekly target. The CEO dashboard imports it.
+const BEHIND_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSeRFiqIK6ScYRjLt09MuphC5QktJK3NV2ObGodwCFNXBmb2Vg/viewform';
+const BEHIND_SHEET = '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw';
+const BF = { date: 138840291, pm: 986366034, client: 1887284855, week: 1911747560, why: 44139982 };
+// No history before DATA_FROM (it was testing), so these stay empty.
+const HIST_TO = '2026-11-25';
+// Who reported those videos: [person, videos, what they wrote], per day and client.
+const HISTD = {};
+const HIST = {};
+// Entries that can't be right: a status typed as the video name, or a client / editor that doesn't exist. They wait in Errors.
+const STATUS_NAME_RE = /^(still\s*working|working|started( today)?|done|finished|complete(d)?|sent( to pm)?( for review)?|in progress|fixing( a)? revision|review|n\/?a|none|nil|-+|\.+|\d+)$/i;
+const READY_RE = /review|sent|finish|done|complete|deliver|ready/i;
+const BATCH_RE = /^batch\s+(\d{4}-\d{2}-\d{2})/i;
+const OTHER_RE = /^(task|yso|yso[\s_-]*task)$|shot\s*list|^other work\b/i;
+const COLORS = ['#e5484d', '#3e8ef7', '#30a46c', '#f76b15', '#8e4ec6', '#12a594', '#d6409f', '#ad7f58'];
+const I = { ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>' };
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const nice = (k) => (k ? new Date(`${k}T12:00:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' }) : '–');
+const daysAgo = (k) => (k ? Math.max(0, Math.round((new Date(`${today()}T12:00:00`) - new Date(`${k}T12:00:00`)) / 864e5)) : 0);
+const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* per-viewer only */ } } };
+const vKey = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/^vsl\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const who = (s) => String(s || '').trim().toLowerCase().split(/\s+/)[0];
+const canon = (list, v) => list.find((x) => x.toLowerCase() === String(v || '').trim().toLowerCase()) || '';
+const color = (name) => COLORS[Math.max(0, EDITORS.findIndex((e) => e.toLowerCase() === who(name))) % COLORS.length];
+const short = (c) => String(c || '').replace(/\s+(organics\s+)?ltd$|\s+ecommerce$/i, '');
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 5000); }
+
+function day(v) {
+  if (typeof v === 'number' && v > 20000 && v < 90000) return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);
+  const s = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/); return m ? `${m[3]}-${pad(m[1])}-${pad(m[2])}` : '';
+}
+function bytesFromResult(res) {
+  const dec = (s) => { try { const bin = atob(String(s).replace(/\s+/g, '')); const b = Uint8Array.from(bin, (c) => c.charCodeAt(0)); return b[0] === 0x50 && b[1] === 0x4b ? b : null; } catch { return null; } };
+  const p = res && res.payload; let b = null;
+  if (p && typeof p === 'object' && typeof p.content === 'string') b = dec(p.content); else if (typeof p === 'string') b = dec(p);
+  for (const blk of (!b && res && res.content) || []) { const r = blk.resource || blk; if (r && typeof r.blob === 'string') b = b || dec(r.blob);
+    if (!b && typeof blk.text === 'string') { try { const j = JSON.parse(blk.text); if (j && typeof j.content === 'string') b = dec(j.content); } catch { /* not JSON */ } } }
+  return b;
+}
+const GIDS = {"1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k":713733884,"1OoiTvZ4VT_Hnws3z_PWUCADLVJXLmiq-c5UR2kDrNDQ":1589253377,"1LlUFMgjZ1lklVPkcoSNtQt81rKI0UOzCTX091EkF36g":2094300364,"1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw":1330316838,"1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ":59299332,"17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw":710296336};
+// CSV with quoted fields, commas and line breaks inside quotes.
+function parseCsv(t) { const rows = []; let row = []; let f = ''; let q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); } return rows; }
+async function readSheet(_, fileId) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${fileId}/export?format=csv&gid=${GIDS[fileId]}&t=${Date.now()}`, { cache: 'no-store' });
+  if (!r.ok) throw { code: 'http', status: r.status };
+  const rows = parseCsv(await r.text()); const head = (rows[0] || []).map((h) => String(h).trim().toLowerCase());
+  return rows.slice(1).filter((r) => String(r[0]).trim() !== '').map((r) => { const get = (s) => { const is = head.map((h, i) => (h === s || h.startsWith(s) ? i : -1)).filter((i) => i >= 0); const hit = is.find((i) => String(r[i] ?? '').trim() !== ''); return hit == null ? '' : r[hit]; };
+    const grid = (pre) => Object.fromEntries(head.map((h, i) => [h, i]).filter(([h]) => h.startsWith(`${pre} [`)).map(([, i]) => [String(rows[0][i]).replace(/^.*\[(.*)\]\s*$/, '$1').trim(), String(r[i] ?? '').trim()]).filter(([, v]) => v));
+    return { get, txt: (s) => String(get(s) ?? '').trim(), grid, stamp: r[0] }; });
+}
+
+const S = { items: [], view: 'wait', open: null, panel: null, at: 0, busy: false, pend: {}, showAll: false, cm: today().slice(0, 7), pmeod: null, errOk: new Set() };
+try { S.errOk = new Set(JSON.parse(ls.get('errok') || '[]')); } catch { S.errOk = new Set(); }
+try { S.behind = JSON.parse(ls.get('behindLocal') || '[]'); } catch { S.behind = []; }
+try { S.pend = JSON.parse(ls.get('pend') || '{}'); } catch { S.pend = {}; }
+
+// One entry per video (editor + name): the editors' EOD statuses and the PM's decisions, in date order.
+function build(eods, input) {
+  const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
+  const bare = []; S.eodVids = [];
+  for (const r of eods) {
+    const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue; const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
+    const named = [1, 2, 3].map((i) => ({ name: r.txt(`content ${i}`), status: r.txt(`content ${i} status`) })).filter((c) => c.name && !OTHER_RE.test(c.name));
+    if (r.src === 2 && !clients.some((c) => canon(CLIENTS, c))) continue; // the senior editor's non-client work is other work: not videos, not an error
+    const vids = Number(r.get('videos finished')) || named.filter((c) => READY_RE.test(c.status)).length; if (vids && clients.length) S.eodVids.push({ date, clients, videos: vids, editor, names: named.map((c) => `${c.name}${c.status ? ` (${c.status})` : ''}`).join(', '), did: r.txt('what they did (from discord)') });
+    if (r.txt('what they did (from discord)')) continue;
+    if (!named.length) { const v = Number(r.get('videos finished')) || 0; if (editor && v) bare.push({ date, editor, client: clients.join(', '), videos: v, smma: r.src === 1 }); continue; }
+    for (const c of named) {
+      const e = at(editor, c.name); if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on' }); }
+  }
+  const seen = new Set(); const batches = [];
+  S.pmRows = input.map((r) => ({ editor: r.txt('editor'), name: r.txt('content name'), result: r.txt('result'), date: day(r.get('date')) || day(r.stamp) }));
+  for (const r of input) { if ((day(r.get('date')) || day(r.stamp)) < DATA_FROM) continue;
+    const editor = r.txt('editor'); const name = r.txt('content name'); if (!editor || !name || OTHER_RE.test(name)) continue;
+    if (/^undo/i.test(r.txt('result'))) { const bu = name.match(BATCH_RE);
+      if (bu) { const i = batches.map((x, j) => (who(x.editor) === who(editor) && x.date === bu[1] ? j : -1)).filter((j) => j >= 0).pop(); if (i != null) batches.splice(i, 1); continue; }
+      const e = m[`${who(editor)}|${vKey(name)}`]; if (e) { const i = e.ev.map((v, j) => (v.o === 2 ? j : -1)).filter((j) => j >= 0).pop(); if (i != null) { seen.delete(e.ev[i].sig); e.ev.splice(i, 1); } } continue; }
+    const bm = name.match(BATCH_RE); if (bm) { const o = r.txt('other notes'); const num = (re) => Number((o.match(re) || [])[1]) || 0;
+      batches.push({ editor, client: r.txt('client'), date: bm[1], ok: num(/approved\s+(\d+)/i), rev: num(/revision\s+(\d+)/i), at: day(r.get('date')) || day(r.stamp), stamp: String(r.stamp) }); continue; }
+    const date = day(r.get('date')) || day(r.stamp); const done = /approved|done/i.test(r.txt('result')); const note = [r.txt('revision notes'), r.txt('other notes')].filter((t) => t && !/^n\/?a$/i.test(t)).join(' · ');
+    const sig = [who(editor), vKey(name), date, done, note.replace(/^change log\s*-\s*/i, '').toLowerCase()].join('|'); if (seen.has(sig)) continue; seen.add(sig);
+    const e = at(editor, name); if (r.txt('client')) e.clients.add(r.txt('client'));
+    e.ev.push({ sig, d: date, o: 2, kind: done ? 'done' : 'rev', note, cause: r.txt('cause'), pm: r.txt('project manager'), round: parseInt(r.txt('revision number'), 10) || null });
+  }
+  const month = today().slice(0, 8);
+  const errOf = (e) => { const cs = [...e.clients]; if (STATUS_NAME_RE.test(e.name.trim()) || e.name.trim().length < 2) return `"${e.name}" is a status, not a video name`;
+    if (!canon(EDITORS, e.editor)) return `Unknown editor "${e.editor}"`; if (cs.length && !cs.some((c) => canon(CLIENTS, c))) return `Unknown client "${cs[0]}"`; return ''; };
+  S.items = Object.values(m).map((e) => {
+    e.ev.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.o - b.o);
+    const revs = Math.max(e.ev.filter((x) => x.kind === 'rev').length, ...e.ev.filter((x) => x.kind === 'done').map((x) => x.round || 0)); /* an approval after a revision carries the final count */ const last = e.ev[e.ev.length - 1] || {}; const lastEd = [...e.ev].reverse().find((x) => x.o === 1); const done = e.ev.find((x) => x.kind === 'done');
+    const state = done ? 'done' : last.kind === 'rev' ? 'back' : lastEd && !READY_RE.test(lastEd.status) ? 'work' : 'wait'; // "Sent to PM for review" waits for the PM; "Still working" is ongoing
+    const lastPm = [...e.ev].reverse().find((x) => x.o === 2);
+    const err = done || S.errOk.has(e.k) ? '' : errOf(e);
+    return { ...e, client: [...e.clients].find((c) => canon(CLIENTS, c)) || [...e.clients][0] || '', revs, last: last.d || '', lastEd, lastPm, done, state: err ? 'err' : state, err, thisMonth: !!(done && done.d >= `${month}01`) };
+  });
+  for (const b of bare) { const hit = batches.filter((x) => who(x.editor) === who(b.editor) && x.date === b.date && (!x.client || String(b.client).toLowerCase().includes(x.client.toLowerCase()))).pop(); if (hit) b.rv = hit; }
+  for (const b of bare) { b.k = `bare|${who(b.editor)}|${b.date}|${vKey(b.client)}`; b.err = b.rv || S.errOk.has(b.k) ? '' : !canon(EDITORS, b.editor) ? `Unknown editor "${b.editor}"` : !String(b.client).split(/\s*,\s*/).some((c) => canon(CLIENTS, c)) ? `Unknown client "${b.client || 'none'}"` : ''; }
+  S.bareAll = bare; S.bareMonth = bare.filter((b) => String(b.date).startsWith(month));
+  S.bare = bare.filter((b) => daysAgo(b.date) <= 14).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  for (const k of Object.keys(S.pend)) { const it = S.items.find((x) => x.k === k); if (!it || it.ev.some((v) => v.o === 2 && v.d >= S.pend[k])) delete S.pend[k]; }
+  ls.set('pend', JSON.stringify(S.pend));
+}
+
+// Picture for an empty list: a soft circle with a tick.
+const EMPTY = '<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="var(--good-bg)"/><circle cx="48" cy="48" r="30" fill="var(--good)" opacity=".18"/><path d="M33 49l10 10 20-22" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function card(x) {
+  const isOpen = S.open === x.k; const waited = daysAgo(x.lastEd ? x.lastEd.d : x.last); const sent = S.pend[x.k];
+  const tag = x.state === 'done' ? `<span class="tag ok">Approved ${nice(x.done.d)}</span>` : x.state === 'back' ? '<span class="tag late">Sent for revision</span>'
+    : sent ? '<span class="tag ok">Saved · updating</span>' : x.state === 'wait' ? `<span class="tag ${waited >= 3 ? 'late' : 'wait'}">${waited === 0 ? 'Sent today' : `Waiting ${waited} day${waited === 1 ? '' : 's'}`}</span>` : '';
+  const dots = x.revs ? `<span class="dots" title="${x.revs} revision${x.revs === 1 ? '' : 's'}">${'<i></i>'.repeat(Math.min(x.revs, 6))}</span>` : '';
+  if (x.state === 'err') return `<article class="card"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
+    <div class="info" style="cursor:default"><h3>${esc(x.name)}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''} · ${nice(x.last)}<span class="tag late">Error</span></p><p class="errbox">${esc(x.err)}</p></div>
+    <div class="acts"><button class="big ok" type="button" data-fix="${esc(x.k)}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(x.k)}">It’s fine</button></div></article>`;
+  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button></div>`;
+  let panel = '';
+  if (isOpen && S.panel === 'rev') panel = `<form class="panel" data-revk="${esc(x.k)}" autocomplete="off"><label for="rn-${esc(x.k)}" class="hint">What needs fixing? This becomes revision ${x.revs + 1}.</label>
+      <textarea id="rn-${esc(x.k)}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
+      <div class="chips" role="radiogroup" aria-label="Cause">${CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>
+      <div class="row"><button class="big no" type="submit">${I.back}Send back</button><button class="big soft" type="button" data-close-card>Cancel</button></div></form>`;
+  if (isOpen && S.panel === 'info') { let r = 0;
+    panel = `<div class="panel"><ul class="tl">${x.ev.map((v) => (v.o === 1 ? `<li class="e"><b>${esc(x.editor)}</b> · ${esc(v.status)}<br><small>${nice(v.d)}</small></li>`
+      : v.kind === 'done' ? `<li class="d"><b>Approved</b>${v.pm ? ` by ${esc(v.pm)}` : ''}<br><small>${nice(v.d)}</small></li>`
+      : `<li class="r"><b>Revision ${v.round || ++r}</b>${v.cause ? ` · ${esc(String(v.cause).replace(/\s*[–(-].*/, ''))}` : ''}<br>${esc(v.note || 'No note written.')}<br><small>${nice(v.d)}${v.pm ? ` · ${esc(v.pm)}` : ''}</small></li>`)).join('')}</ul></div>`; }
+  return `<article class="card ${isOpen ? 'open' : ''}"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
+    <button class="info" type="button" data-info="${esc(x.k)}" aria-expanded="${isOpen && S.panel === 'info'}"><h3>${esc(x.name)}${dots}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''}${tag}</p></button>${isOpen ? '' : acts}${isOpen ? `<div style="grid-column:1/-1">${acts}</div>` : ''}${panel}</article>`;
+}
+function draw() {
+  const its = S.items; if (!['wait', 'work', 'back', 'done', 'err'].includes(S.view)) S.view = 'wait'; $('#cw').innerHTML = cwHtml();
+  const bareErr = (S.bare || []).filter((b) => b.err);
+  const sets = { err: its.filter((x) => x.state === 'err'), wait: its.filter((x) => x.state === 'wait'), work: its.filter((x) => x.state === 'work'), back: its.filter((x) => x.state === 'back'), done: its.filter((x) => x.thisMonth) };
+  const bareWait = (S.bare || []).filter((b) => !b.rv && !b.err); const bareBack = (S.bare || []).filter((b) => b.rv && b.rv.rev);
+  const extra = { err: bareErr.length, wait: bareWait.length, work: 0, back: bareBack.length, done: sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)) };
+  $('#tiles').innerHTML = [['wait', 'Waiting for you', 'w'], ['work', 'Ongoing', 'i'], ['back', 'Sent for revision', 's'], ['done', 'Approved this month', 'a'], ['err', 'Errors', 'e']]
+    .map(([k, l, c]) => `<button class="tile ${c}" type="button" data-view="${k}" aria-pressed="${S.view === k}"><b>${sets[k].length + extra[k]}</b><span>${l}</span></button>`).join('');
+  const list = [...sets[S.view]].sort((a, b) => (S.view === 'wait' ? String(a.last).localeCompare(String(b.last)) : String(b.last).localeCompare(String(a.last))));
+  const shown = S.showAll ? list : list.slice(0, 12);
+  const bareShown = S.view === 'wait' ? bareWait : S.view === 'back' ? bareBack : S.view === 'err' ? bareErr : [];
+  const bareCards = bareShown.length ? bareShown.map((b) => [b, S.bare.indexOf(b)]).map(([b, i]) => `<article class="card"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span>
+      <div class="info" style="cursor:default"><h3>${b.videos} video${b.videos === 1 ? '' : 's'} reported</h3><p>${esc(b.editor)}${b.client ? ` · ${esc(short(b.client))}` : ''} · ${nice(b.date)}${b.err ? '<span class="tag late">Error</span>' : b.rv ? `<span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? `<span class="tag late">${b.rv.rev} sent for revision</span>` : ''}` : `<span class="tag wait">${b.smma ? 'SMMA · not reviewed' : 'No video names'}</span>`}</p>
+      ${b.err ? `<p class="errbox">${esc(b.err)}</p>` : ''}</div>
+      <div class="acts">${b.err ? `<button class="big ok" type="button" data-bare="${i}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(b.k)}">It’s fine</button>` : `${b.smma && !b.rv ? `<button class="big ok" type="button" data-bareok="${i}">${I.ok}Approve all</button>` : ''}<button class="big soft" type="button" data-bare="${i}">${b.rv ? 'Change' : b.smma ? 'Count' : 'Review'}</button>`}</div></article>`).join('') : '';
+  if (S.view === 'done' && S.at) { const wk = byWeek(its);
+    $('#list').innerHTML = wk.map(({ w, its: wi, batches }) => { const n = wi.length + sum(batches, (b) => b.rv.ok);
+      return `<details class="wk" data-wk="${w.i}" ${S.wkOpen.has(w.i) ? 'open' : ''}><summary><span><b style="color:var(--ink)">${w.label}</b> · ${w.range}</span><b>${n} approved</b></summary><div class="list">${wi.map(card).join('')}${batches.map((b) => `<article class="card"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span><div class="info" style="cursor:default"><h3>${b.rv.ok} SMMA video${b.rv.ok === 1 ? '' : 's'} approved</h3><p>${esc(b.editor)} · ${esc(short(b.client))} · EOD ${nice(b.date)}</p></div></article>`).join('') || '<p class="hint" style="padding:4px 6px">Nothing approved this week.</p>'}</div></details>`; }).join('');
+    $('#names').innerHTML = its.map((x) => `<option value="${esc(x.name)}"></option>`).join(''); return; }
+  $('#list').innerHTML = !S.at ? '' : list.length || bareCards ? shown.map(card).join('') + bareCards + (list.length > shown.length ? `<button class="more" type="button" id="showall">Show all ${list.length}</button>` : '')
+    : `<div class="empty">${EMPTY}<h2>${S.view === 'wait' ? 'All caught up' : S.view === 'err' ? 'No errors' : S.view === 'work' ? 'Nothing ongoing' : S.view === 'back' ? 'Nothing sent for revision' : 'Nothing approved yet this month'}</h2><p>${S.view === 'wait' ? 'No editor is waiting for your review right now.' : 'When there is, it shows up here.'}</p></div>`;
+  $('#names').innerHTML = its.map((x) => `<option value="${esc(x.name)}"></option>`).join('');
+}
+
+// Client weeks run Monday–Friday (user, 29 Nov 2026): a week belongs to the month its Monday is in (4 or 5 a month), and also counts the
+// weekend after it (Monday to Sunday). from/to are what each week counts; mon/fri are the days shown.
+const addD = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+const cW = (ym) => { const out = []; let d = `${ym}-01`; while (new Date(`${d}T12:00:00`).getDay() !== 1) d = addD(d, 1);
+  for (let w = 1; d.startsWith(ym); w++, d = addD(d, 7)) out.push({ w, mon: d, fri: addD(d, 4), from: d, to: addD(d, 6) }); return out; };
+const curYm = () => { const g = new Date(`${today()}T12:00:00`).getDay(); return addD(today(), -((g + 6) % 7)).slice(0, 7); };
+const WEEKS = () => cW(curYm()).map((x, i) => ({ i, from: x.from, to: x.to, label: `Week ${x.w}`, range: `${nice(x.mon).replace(/^\w+, /, '')} – ${nice(x.fri).replace(/^\w+, /, '')}` }));
+const inW = (d, w) => d && d >= w.from && d <= w.to;
+// Clients table, as on the CEO dashboard: videos done / weekly target, one column per week (1–7, 8–14, 15–21, 22–end).
+// Videos on a day: the PM's "Videos delivered today" in his EOD when he sent one that day; otherwise the editors' EODs naming the client (split between the clients an EOD names).
+const daysIn = (ym) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+const plus1 = (d) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
+const wkR = (ym, w) => { const W = cW(ym); return W[Math.min(W.length, Math.max(1, w)) - 1]; };
+const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+function dayVids(c, d) {
+  if (d < DATA_FROM) return 0;
+  if (d <= HIST_TO) return (HIST[d] || {})[c] || 0;
+  const pm = (S.pmeod || []).filter((u) => u.date === d && Object.keys(u.deliv).length); if (pm.length) return sum(pm, (u) => parseInt(u.deliv[c], 10) || 0);
+  return sum((S.eodVids || []).filter((u) => u.date === d), (u) => { const cs = u.clients.map((x) => canon(CLIENTS, x) || x); return cs.includes(c) ? u.videos / cs.length : 0; }); }
+const vidsIn = (c, from, to) => { let n = 0; for (let d = from; d <= to; d = plus1(d)) n += dayVids(c, d); return Math.round(n); };
+const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
+function cwHtml() {
+  if (!S.at) return `<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div></div><p class="hint">${S.busy ? 'Loading the sheets…' : 'Shows once Google Drive is connected and the sheets load (see the note above).'}</p>`; // nothing loaded yet: no fake 0s or warnings
+  const ym = S.cm < FIRST_MONTH ? FIRST_MONTH : S.cm > curYm() ? curYm() : S.cm; const T = today();
+  const pmRows = (S.pmeod || []).filter((u) => Object.keys(u.status).length).sort((a, b) => String(a.date).localeCompare(String(b.date))); const last = pmRows[pmRows.length - 1];
+  const rows = CLIENTS.map((c) => { const want = TARGETS[c] || 0; const ws = cW(ym).map((R) => { if (R.from > T || R.to < DATA_FROM) return null; return { R, made: vidsIn(c, R.from < DATA_FROM ? DATA_FROM : R.from, R.to > T ? T : R.to), now: T >= R.from && T <= R.to }; });
+    return { c, want, ws, total: sum(ws.filter(Boolean), (x) => x.made) }; });
+  const chip = (v) => (v ? `<span class="chip ${/on track/i.test(v) ? 'g' : /slightly|waiting/i.test(v) ? 'o' : /behind/i.test(v) ? 'r' : ''}">${esc(v)}</span>` : '<span class="mut">–</span>');
+  const mon = new Date(`${ym}-15T12:00:00`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
+  const missing = ym === curYm() ? rows.filter(({ c, want, ws }) => { const cur = [...ws].reverse().find((x) => x && x.R.mon <= T); return cur && want && cur.made < want && !whyFor(c, ym, cur.R.w); }) : [];
+  return `${missing.length ? `<div class="whybar" role="alert"><b>${missing.length} client${missing.length === 1 ? ' is' : 's are'} behind this week with no reason.</b> Press “Why behind?” on each one: it has to be filled.</div>` : ''}<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div><span class="mpick"><button type="button" data-cm="-1" ${ym <= FIRST_MONTH ? 'disabled' : ''} aria-label="Previous month">‹</button><b>${mon}</b><button type="button" data-cm="1" ${ym >= curYm() ? 'disabled' : ''} aria-label="Next month">›</button></span></div>
+    <div class="dscroll"><table class="cwt"><thead><tr><th>Client</th>${cW(ym).map((R) => `<th>Week ${R.w}<small>${shortDay(R.mon)} – ${shortDay(R.fri)}</small></th>`).join('')}<th class="n">Month</th><th>Latest status${last ? `<small>PM EOD ${shortDay(last.date)}</small>` : ''}</th><th>Why behind<small>required when under target</small></th></tr></thead><tbody>
+    ${rows.map(({ c, want, ws, total }) => { const cur = [...ws].reverse().find((x) => x && x.R.mon <= T); const first = c.split(/\s+/)[0];
+      const lag = cur && want && cur.made < want; const why = cur ? whyFor(c, ym, cur.R.w) : null;
+      const key = cur ? `${c}|${ym}|${cur.R.w}|${cur.made}|${want}` : '';
+      return `<tr><td class="cn">${esc(c)}<small>${want ? `${want} a week` : 'no weekly target'}</small></td>${ws.map((x, i) => (!x ? `<td class="cg future"><span class="mut">${cW(ym)[i].to < DATA_FROM ? 'before 26 Nov' : 'not yet'}</span></td>`
+        : `<td class="cg ${lv(x.made, want)} ${x.now ? 'now' : ''}" data-cell="${esc(`${c}|${x.R.from}|${x.R.to}|${x.R.w}|${x.R.mon}|${x.R.fri}`)}" tabindex="0" role="button" aria-label="${esc(`${c}, Week ${x.R.w}: see what was done`)}"><b>${x.made}</b><small> / ${want || '–'}</small>${want ? `<div class="bar"><i style="width:${Math.min(100, (x.made / want) * 100)}%"></i></div>` : ''}</td>`)).join('')}
+        <td class="n"><b>${total}</b>${want ? `<small> / ${want * ws.length}</small>` : ''}</td><td class="st">${chip(last && last.status[c])}</td><td class="wb">${!lag ? (cur ? '<span class="mut">On target</span>' : '') : why ? `<span class="subw"><button type="button" class="whysub" data-whyview="${esc(key)}" title="See the reason">✓ Submitted</button><span class="why1" title="${esc(why.why)}">${esc(why.why)}</span></span>` : `<button type="button" class="whyreq" data-behind="${esc(key)}">Why behind? <b>Required</b></button>`}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="hint" style="margin:6px 0 0">Green: target hit (darker green: over-delivered) · Orange: half or more · Red: under half · outlined: this week. Tap a week to see what was done.${S.pmeod ? '' : ' <b>Can’t open the Project Manager EOD sheet</b>, so counts come from the editors’ EODs only.'}</p>`; }
+// The reason for a client's week: written here (Client behind form), else the PM EOD's "Any client behind? Why?" that week.
+function whyFor(c, ym, w) { const m = (s) => { const x = String(s).match(/(\d{4}-\d{2})\s*W\s*(\d)/i); return x ? `${x[1]}|${x[2]}` : ''; };
+  const own = (S.behind || []).filter((x) => x.client === c && m(x.week) === `${ym}|${w}` && x.why).pop(); if (own) return { why: own.why, by: own.pm || 'PM', local: !!own.local };
+  const R = wkR(ym, w); const first = c.split(/\s+/)[0]; const e = (S.pmeod || []).filter((u) => u.why && !/^n\/?a$/i.test(u.why) && u.date >= R.from && u.date <= R.to && new RegExp(first, 'i').test(u.why)).pop();
+  return e ? { why: e.why, by: 'PM EOD' } : null; }
+function weekPopup(cell) { const [c, from, to, w, mon, fri] = cell.split('|'); const inR = (d) => d && d >= from && d <= to; const end = to > today() ? today() : to;
+  const its = S.items.filter((x) => x.done && inR(x.done.d) && (canon(CLIENTS, x.client) === c || [...x.clients].some((k) => canon(CLIENTS, k) === c)));
+  const bs = (S.bareAll || []).filter((b) => b.rv && b.rv.ok && inR(b.rv.at) && String(b.client).split(/\s*,\s*/).some((k) => canon(CLIENTS, k) === c));
+  // Day by day: the number and where it came from (same rule as the table and the CEO dashboard).
+  const days = []; for (let d = from; d <= end; d = plus1(d)) { const n = dayVids(c, d); if (!n) continue; let src; let det;
+    if (d <= HIST_TO) { src = 'Discord report'; det = ((HISTD[d] || {})[c] || []).map(([p, v, t]) => `<b>${esc(p)}</b> (${+v.toFixed(2)}): ${esc(t)}`).join('<br>'); }
+    else if ((S.pmeod || []).some((u) => u.date === d && Object.keys(u.deliv).length)) { src = 'PM EOD'; det = '“Videos delivered today”'; }
+    else { src = 'Editors’ EODs'; det = (S.eodVids || []).filter((u) => u.date === d && u.clients.some((k) => (canon(CLIENTS, k) || k) === c)).map((u) => `<b>${esc(u.editor)}</b>${u.clients.length > 1 ? ` (split ${u.clients.length} clients)` : ''}: ${esc(u.names || u.did || `${u.videos} video${u.videos === 1 ? '' : 's'}`)}`).join('<br>'); }
+    days.push(`<tr><td>${nice(d)}</td><td class="n"><b>${+n.toFixed(2)}</b></td><td>${src}</td><td style="font-size:11.5px;color:var(--ink2)">${det || '–'}</td></tr>`); }
+  const total = vidsIn(c, from, end); const appr = its.length + sum(bs, (b) => b.rv.ok);
+  $('#wk-t').textContent = `${c} · Week ${w}`; $('#wk-s').textContent = `${shortDay(mon || from)} – ${shortDay(fri || to)} · ${total} videos done · ${appr} approved by the PM`;
+  $('#wk-b').innerHTML = `<h3 class="wkh">Videos counted (${total})</h3>${days.length ? `<table class="dt"><thead><tr><th>Day</th><th class="n">Videos</th><th>From</th><th>Details</th></tr></thead><tbody>${days.join('')}</tbody></table>` : '<p class="hint">No videos counted this week.</p>'}
+    <h3 class="wkh">Approved by the PM (${appr})</h3>${its.length || bs.length ? `<table class="dt"><thead><tr><th>Content</th><th>Editor</th><th class="n">Revisions</th><th>Approved</th></tr></thead><tbody>${its.map((x) => `<tr><td class="nm">${esc(x.name)}</td><td>${esc(x.editor)}</td><td class="n">${x.revs}</td><td>${nice(x.done.d)}</td></tr>`).join('')}${bs.map((b) => `<tr><td class="nm">${b.rv.ok} SMMA video${b.rv.ok === 1 ? '' : 's'}</td><td>${esc(b.editor)}</td><td class="n">${b.rv.rev}</td><td>${nice(b.rv.at)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">Nothing approved in PM Review this week yet.</p>'}
+    ${total > appr ? `<p class="hint" style="margin-top:8px">The count is videos delivered or finished. Some delivered videos haven't been approved in PM Review yet.</p>` : ''}`;
+  $('#wk').showModal(); }
+// Approved this month, grouped by the week it was approved.
+const byWeek = (its) => WEEKS().map((w) => ({ w, its: its.filter((x) => x.done && inW(x.done.d, w)).sort((a, b) => String(b.done.d).localeCompare(String(a.done.d))),
+  batches: (S.bareMonth || []).filter((b) => b.rv && b.rv.ok && inW(b.rv.at, w)) }));
+S.wkOpen = new Set([Math.max(0, WEEKS().findIndex((w) => inW(today(), w)))]);
+const timeline = (x) => { let r = 0; return x.ev.map((v) => (v.o === 1 ? `<li class="e"><b>${esc(x.editor)}</b> · ${esc(v.status)}<br><small>${nice(v.d)}</small></li>`
+  : v.kind === 'done' ? `<li class="d"><b>Approved</b>${v.pm ? ` by ${esc(v.pm)}` : ''}<br><small>${nice(v.d)}</small></li>`
+  : `<li class="r"><b>Revision ${v.round || ++r}</b>${v.cause ? ` · ${esc(String(v.cause).replace(/\s*[–(-].*/, ''))}` : ''}<br>${esc(v.note || 'No note written.')}<br><small>${nice(v.d)}${v.pm ? ` · ${esc(v.pm)}` : ''}</small></li>`)).join(''); };
+const DST = { err: ['Error, held', 'var(--accent)'], wait: ['Waiting for your review', 'var(--warn)'], work: ['Ongoing', 'var(--muted)'], back: ['Sent for revision', 'var(--accent)'], done: ['Approved', 'var(--good)'] };
+function drawDetail() {
+  const its = S.items; const n = (f) => its.filter(f).length;
+  const sets = { err: (x) => x.state === 'err', wait: (x) => x.state === 'wait', work: (x) => x.state === 'work', back: (x) => x.state === 'back', done: (x) => x.state === 'done', all: () => true }; $('#dcw').innerHTML = cwHtml();
+  $('#dstats').innerHTML = [[n(sets.wait) + (S.bare || []).filter((b) => !b.rv && !b.err).length, 'Waiting for your review', 'hot'], [n(sets.work), 'Ongoing, editor still working'], [n((x) => x.state === 'back') + (S.bare || []).filter((b) => b.rv && b.rv.rev).length, 'Sent for revision, editor fixing'], [n((x) => x.thisMonth) + sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)), 'Approved this month'], [sum(its, (x) => x.revs), 'Revisions logged'], [its.length, 'Videos tracked']]
+    .map(([v, l, c]) => `<div class="dstat ${c && v ? c : ''}"><b>${v}</b><span>${l}</span></div>`).join('');
+  if (!['wait', 'work', 'back', 'done', 'err', 'all'].includes(S.dfilter)) S.dfilter = 'wait'; const f = S.dfilter;
+  $('#dpills').innerHTML = [['wait', 'Needs your review'], ['work', 'Ongoing'], ['back', 'Sent for revision'], ['done', 'Approved'], ['err', 'Errors'], ['all', 'All']].map(([k, l]) => `<button type="button" class="dpill" data-df="${k}" aria-pressed="${f === k}">${l}<b>${n(sets[k]) + (k === 'done' ? sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)) : k === 'wait' ? (S.bare || []).filter((b) => !b.rv && !b.err).length : k === 'err' ? (S.bare || []).filter((b) => b.err).length : 0)}</b></button>`).join('');
+  const q = (S.dq || '').toLowerCase(); const list = its.filter(sets[f]).filter((x) => !q || `${x.name} ${x.editor} ${x.client}`.toLowerCase().includes(q)).sort((a, b) => String(b.last).localeCompare(String(a.last)));
+  const rowFn = (x) => { const [lab, col] = DST[x.state];
+    if (x.state === 'err') return `<tr class="rw"><td class="nm">${esc(x.name)}<br><span style="font-size:11px;font-weight:500;color:var(--accent)">${esc(x.err)}</span></td><td>${esc(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${x.lastEd ? esc(x.lastEd.status) : '–'}</td><td>–</td><td class="n">${x.revs}</td><td class="n">–</td><td>${nice(x.last)}</td><td class="ac"><button class="sb ok" type="button" data-fix="${esc(x.k)}">Log it correctly</button><button class="sb soft" type="button" data-errok="${esc(x.k)}">It’s fine</button></td></tr>`; const waited = x.state === 'wait' ? daysAgo(x.lastEd && x.lastEd.d) : null;
+    const ed = x.lastEd ? `${esc(x.lastEd.status)} <span style="color:var(--muted)">· ${nice(x.lastEd.d)}</span>` : '–';
+    const pm = x.done ? `<span class="tag ok">Approved ${nice(x.done.d)}</span>` : x.lastPm ? `<span class="tag late">Rev ${x.revs} · ${nice(x.lastPm.d)}</span>` : '<span style="color:var(--muted)">None yet</span>';
+    const acts = x.done ? `<button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`
+      : `${S.pend[x.k] ? '<span class="tag ok">Saved · updating</span> ' : ''}<button class="sb ok" type="button" data-ok="${esc(x.k)}">Approve</button><button class="sb no" type="button" data-drev="${esc(x.k)}">Revision</button><button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`;
+    const form = S.dopen === x.k ? `<tr class="rf"><td colspan="9"><form data-revk="${esc(x.k)}" autocomplete="off"><label class="wide" for="dn-${esc(x.k)}">What was in revision ${x.revs + 1} (required)<input id="dn-${esc(x.k)}" name="note" maxlength="500" required placeholder="Short and specific, the editor sees this"></label>
+        <label for="dc-${esc(x.k)}">Cause<select id="dc-${esc(x.k)}" name="cause">${CAUSES.map(([c]) => `<option>${c}</option>`).join('')}</select></label><button class="sb no" type="submit">Send for revision</button><button class="sb soft" type="button" data-dcancel>Cancel</button></form></td></tr>` : '';
+    return `<tr class="${x.state === 'wait' ? 'rw' : ''}"><td class="nm">${esc(x.name)}<br><span style="font-size:11px;font-weight:500;color:${col}">${lab}</span></td><td>${esc(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${ed}</td><td>${pm}</td><td class="n">${x.revs}</td><td class="n">${waited == null ? '–' : `${waited}d`}</td><td>${nice(x.last)}</td><td class="ac">${acts}</td></tr>${form}`; };
+  const grouped = () => { const wk = byWeek(list); const older = list.filter((x) => !wk.some((g) => g.its.includes(x)));
+    return wk.map(({ w, its: wi, batches }) => `<tr class="wkr" data-wkt="${w.i}"><td colspan="9">${S.wkOpen.has(w.i) ? '▾' : '▸'} ${w.label} <span>· ${w.range} · ${wi.length + sum(batches, (b) => b.rv.ok)} approved${batches.length ? ` (${sum(batches, (b) => b.rv.ok)} SMMA)` : ''}</span></td></tr>${S.wkOpen.has(w.i) ? wi.map(rowFn).join('') + batches.map((b) => `<tr><td class="nm">${b.rv.ok} SMMA video${b.rv.ok === 1 ? '' : 's'} approved<br><span style="font-size:11px;font-weight:500;color:var(--good)">Approved ${nice(b.rv.at)}</span></td><td>${esc(b.editor)}</td><td>${esc(b.client)}</td><td>${b.videos} reported · EOD ${nice(b.date)}</td><td><span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? ` <span class="tag late">${b.rv.rev} for revision</span>` : ''}</td><td class="n">${b.rv.rev}</td><td class="n">–</td><td>${nice(b.rv.at)}</td><td></td></tr>`).join('') || (wi.length ? '' : '<tr><td colspan="9" style="color:var(--muted)">Nothing approved this week.</td></tr>') : ''}`).join('')
+      + (older.length ? `<tr class="wkr" data-wkt="old"><td colspan="9">${S.wkOpen.has('old') ? '▾' : '▸'} Before this month <span>· ${older.length} approved</span></td></tr>${S.wkOpen.has('old') ? older.map(rowFn).join('') : ''}` : ''); };
+  const bareErrRows = f === 'err' ? (S.bare || []).filter((b) => b.err).map((b) => `<tr class="rw"><td class="nm">${b.videos} video${b.videos === 1 ? '' : 's'} reported<br><span style="font-size:11px;font-weight:500;color:var(--accent)">${esc(b.err)}</span></td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td>EOD ${nice(b.date)}</td><td>–</td><td class="n">–</td><td class="n">–</td><td>${nice(b.date)}</td><td class="ac"><button class="sb ok" type="button" data-bare="${S.bare.indexOf(b)}">Log it correctly</button><button class="sb soft" type="button" data-errok="${esc(b.k)}">It’s fine</button></td></tr>`).join('') : '';
+  $('#drows').innerHTML = (f === 'done' && !q && S.at ? grouped() : list.map(rowFn).join('') + bareErrRows)
+    || `<tr><td colspan="9" style="color:var(--muted)">${S.at ? (f === 'wait' ? 'Nothing is waiting for your review.' : 'Nothing here.') : 'Loading…'}</td></tr>`;
+  const bareOpen = (S.bare || []).map((b, i) => [b, i]).filter(([b]) => !b.err && !b.rv);
+  $('#dbareCard').hidden = !bareOpen.length;
+  $('#dbare').innerHTML = bareOpen.map(([b, i]) => `<tr><td>${nice(b.date)}</td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td class="n">${b.videos}</td><td class="n">${b.smma ? (b.rv ? b.rv.ok : '–') : ''}</td><td class="n">${b.smma ? (b.rv ? b.rv.rev : '–') : ''}</td><td class="ac"><button class="sb soft" type="button" data-bare="${i}">${b.smma ? 'Count' : 'Review'}</button>${b.smma ? `<button class="sb ok" type="button" data-bareok="${i}" title="Approve all ${b.videos}">Approve</button>` : ''}</td></tr>`).join('');
+}
+const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
+  $('#mode').textContent = det ? 'Simple view' : 'Detailed view'; $('#mode').setAttribute('aria-pressed', String(det)); if (det) drawDetail(); else draw(); }
+function formLink({ editor, client, name, result, round, note, cause, other }) {
+  const u = new URLSearchParams({ usp: 'pp_url' }); const set = (k, v) => { if (v !== '' && v != null) u.set(`entry.${F[k]}`, v); };
+  set('date', today()); set('pm', $('#pm').value); set('editor', canon(EDITORS, editor) || editor); set('client', canon(CLIENTS, client)); set('name', name);
+  set('result', RESULT[result]); set('round', result === 'revision' ? String(round || 1) : result === 'done' && round ? String(round) : ''); set('notes', note || ''); set('cause', result !== 'revision' ? APPROVED_CAUSE : (CAUSES.find(([s]) => s === cause) || CAUSES[0])[1]); set('other', other || '');
+  return `${FORM}?${u.toString()}`;
+}
+const UNDO_MAX = 15;
+let UNDOS = []; try { UNDOS = JSON.parse(ls.get('undos') || '[]'); } catch { UNDOS = []; }
+function undoKeep(url) { const q = new URL(url).searchParams; const g = (k) => q.get(`entry.${F[k]}`) || ''; const res = g('result'); if (/^undo/i.test(res)) return;
+  const other = g('other'); const label = /^approved/i.test(res) ? 'Approved' : `Revision ${g('round') || ''}`.trim();
+  UNDOS.push({ at: Date.now(), day: today(), editor: g('editor'), client: g('client'), name: g('name'), label: other ? other.replace(/\s*·\s*of .*/, '') : label });
+  UNDOS = UNDOS.slice(-UNDO_MAX); ls.set('undos', JSON.stringify(UNDOS)); undoDraw(); }
+const submitted = (u) => (S.pmRows || []).some((r) => who(r.editor) === who(u.editor) && vKey(r.name) === vKey(u.name) && r.date >= u.day && !/^undo/i.test(r.result));
+function undoDraw() { const b = $('#undobtn'); b.hidden = !UNDOS.length; $('#undo-n').textContent = UNDOS.length || '';
+  $('#u-l').innerHTML = [...UNDOS].reverse().map((u) => `<li><div><b>${esc(u.label)}</b> · ${esc(u.name)}<small>${esc(u.editor)}${u.client ? ` · ${esc(short(u.client))}` : ''} · ${new Date(u.at).toLocaleString('en', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · ${submitted(u) ? 'submitted' : 'not submitted yet'}</small></div><button class="sb no" type="button" data-undo="${u.at}">Undo</button></li>`).join('')
+    || '<li><div>Nothing to undo.</div></li>'; }
+function undoOne(at) { const u = UNDOS.find((x) => x.at === at); if (!u) return; UNDOS = UNDOS.filter((x) => x.at !== at); ls.set('undos', JSON.stringify(UNDOS));
+  for (const k of Object.keys(S.pend)) if (k === `${who(u.editor)}|${vKey(u.name)}`) delete S.pend[k]; ls.set('pend', JSON.stringify(S.pend));
+  if (submitted(u)) go(formLink({ editor: u.editor, client: u.client, name: u.name, result: 'undo', other: `Undo of: ${u.label}` }), null, 'Undone. A tab opened to confirm it. This list updates in a few seconds.');
+  else toast('Removed. It was never submitted, so nothing changed in the sheet.');
+  undoDraw(); render(); if (!UNDOS.length) $('#undo').close(); }
+function go(url, key, msg, noUndo) { if (!noUndo) undoKeep(url); url = url.replace('/viewform?', '/formResponse?') + '&submit=Submit'; const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  if (key) { S.pend[key] = today(); ls.set('pend', JSON.stringify(S.pend)); }
+  toast(msg || 'Saved. A tab opened to confirm it (you can close it). This list updates in a few seconds.'); clearTimeout(go.t1); clearTimeout(go.t2); go.t1 = setTimeout(load, 5000); go.t2 = setTimeout(load, 20000); }
+
+async function load() {
+  if (S.busy) return; S.busy = true; $('#refresh').classList.add('spin');
+  const mcp = true; const n = $('#notice');
+  if (!mcp) { n.hidden = false; n.className = 'notice'; n.innerHTML = '<b>Connect Google Drive to start.</b> Nothing can load until then.<ol><li>In claude.ai open Settings → Connectors → Google Drive → Connect, and sign in with the Google account the Framebuildify sheets were shared with.</li><li>Come back to this page and tap refresh ↻. When it asks to use Google Drive, press Allow.</li></ol>'; $('#sub').textContent = 'Not connected yet'; }
+  else try {
+    const eods = (await Promise.all(SHEETS.eod.map((id, src) => readSheet(mcp, id).then((rs) => rs.map((r) => ({ ...r, src }))).catch(() => [])))).flat();
+    S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
+    const bh = await readSheet(mcp, BEHIND_SHEET).then((rs) => rs.map((r) => ({ client: r.txt('client'), week: r.txt('week'), why: r.txt('why is this client behind'), pm: r.txt('project manager') }))).catch(() => null);
+    if (bh) { const keep = (S.behind || []).filter((x) => x.local && !bh.some((y) => y.client === x.client && y.week === x.week && y.why === x.why)); S.behind = [...bh, ...keep]; ls.set('behindLocal', JSON.stringify(keep)); }
+    build(eods, await readSheet(mcp, SHEETS.input)); S.at = Date.now(); n.hidden = true;
+    $('#sub').textContent = `Updated ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })} · tap a video for its details`;
+  } catch (e) { n.hidden = false; n.className = 'notice'; n.innerHTML = '<b>The sheets could not be loaded.</b> Check your internet connection, then tap refresh ↻.'; }
+  S.busy = false; $('#refresh').classList.remove('spin'); undoDraw(); render();
+}
+
+const find = (k) => S.items.find((x) => x.k === k);
+document.addEventListener('click', (e) => {
+  const cell = e.target.closest('[data-cell]'); if (cell) { weekPopup(cell.dataset.cell); return; }
+  const wr = e.target.closest('[data-wkt]'); if (wr) { const k = wr.dataset.wkt === 'old' ? 'old' : Number(wr.dataset.wkt); if (S.wkOpen.has(k)) S.wkOpen.delete(k); else S.wkOpen.add(k); render(); return; }
+  const t = e.target.closest('button, [data-close]'); if (!t) return;
+  if (t.matches('[data-close]')) { t.closest('dialog').close(); return; }
+  if (t.dataset.whyview) { const [c, ym, w] = t.dataset.whyview.split('|'); const x = whyFor(c, ym, Number(w)); if (!x) return; const R = wkR(ym, Number(w));
+    $('#wv-t').textContent = `Why ${c} is behind`; $('#wv-s').textContent = `Week ${w} · ${shortDay(R.mon)} – ${shortDay(R.fri)} · written by ${x.by}${x.local ? ' · saving to the sheet' : ''}`; $('#wv-b').textContent = x.why;
+    $('#wv-edit').dataset.behind = t.dataset.whyview; $('#whyv').showModal(); return; }
+  if (t.dataset.behind) { if ($('#whyv').open) $('#whyv').close(); const [c, ym, w, made, want] = t.dataset.behind.split('|'); S.whyKey = { c, ym, w };
+    $('#y-t').textContent = `Why is ${c} behind?`; $('#y-s').textContent = `Week ${w} · ${made} of ${want} videos done so far`; const f = $('#whyform'); f.reset(); const old = whyFor(c, ym, Number(w)); if (old) f.why.value = old.why; $('#why').showModal(); f.why.focus(); return; }
+  if (t.dataset.bareok != null) { const b = S.bare[Number(t.dataset.bareok)]; if (!b) return; const client = String(b.client).split(/\s*,\s*/)[0];
+    go(formLink({ editor: b.editor, client, name: `Batch ${b.date} · ${b.videos} videos`, result: 'done', other: `Approved ${b.videos} · Sent for revision 0 · of ${b.videos} videos` }), null, `Approved all ${b.videos} videos. A tab opened to confirm it (you can close it).`);
+    b.rv = { editor: b.editor, client, date: b.date, ok: b.videos, rev: 0, at: today() }; render(); return; }
+  if (t.dataset.cm) { const [y, m] = S.cm.split('-').map(Number); const d = new Date(y, m - 1 + Number(t.dataset.cm), 1); S.cm = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); return; }
+  if (t.dataset.errok) { S.errOk.add(t.dataset.errok); ls.set('errok', JSON.stringify([...S.errOk])); load(); toast('Moved out of Errors.'); return; }
+  if (t.dataset.fix) { const x = find(t.dataset.fix); if (!x) return; const f = $('#addform'); f.reset(); syncNote(); f.editor.value = canon(EDITORS, x.editor) || EDITORS[0]; const c = [...x.clients].map((k) => canon(CLIENTS, k)).find(Boolean); if (c) f.client.value = c;
+    if (!STATUS_NAME_RE.test(x.name)) f.name.value = x.name; S.fixing = x.k; $('#add').showModal(); f.name.focus(); return; }
+  if (t.id === 'undobtn') { undoDraw(); $('#undo').showModal(); return; }
+  if (t.dataset.undo) { undoOne(Number(t.dataset.undo)); return; }
+  if (t.id === 'mode') { S.mode = S.mode === 'detail' ? 'simple' : 'detail'; ls.set('mode', S.mode); render(); return; }
+  if (t.dataset.df) { S.dfilter = t.dataset.df; render(); return; }
+  if (t.dataset.drev) { S.dopen = S.dopen === t.dataset.drev ? null : t.dataset.drev; render(); const i = document.getElementById(`dn-${S.dopen}`); if (i) i.focus(); return; }
+  if (t.matches('[data-dcancel]')) { S.dopen = null; render(); return; }
+  if (t.dataset.hist) { const x = find(t.dataset.hist); if (!x) return; $('#h-t').textContent = x.name; $('#h-s').textContent = `${x.editor}${x.client ? ` · ${x.client}` : ''} · ${x.revs} revision${x.revs === 1 ? '' : 's'}${x.done ? ` · approved ${nice(x.done.d)}` : ''}`; $('#h-l').innerHTML = timeline(x); $('#hist').showModal(); return; }
+  if (t.dataset.view) { S.view = t.dataset.view; S.open = null; S.showAll = false; draw(); return; }
+  if (t.dataset.info) { const same = S.open === t.dataset.info && S.panel === 'info'; S.open = same ? null : t.dataset.info; S.panel = 'info'; draw(); return; }
+  if (t.dataset.ok) { const x = find(t.dataset.ok); if (x) { const extra = x.state === 'back'; go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'done', round: extra ? x.revs + 1 : null, other: extra ? `Approved after the editor fixed revision ${x.revs}: ${x.revs + 1} revisions in total` : '' }), x.k, extra ? `Approved with ${x.revs + 1} revisions. A tab opened to confirm it (you can close it).` : undefined); } render(); return; }
+  if (t.dataset.rev) { S.open = t.dataset.rev; S.panel = 'rev'; draw(); const i = document.getElementById(`rn-${S.open}`); if (i) i.focus(); return; }
+  if (t.matches('[data-close-card]')) { S.open = null; draw(); return; }
+  if (t.id === 'showall') { S.showAll = true; draw(); return; }
+  if (t.id === 'refresh') { load(); return; }
+  if (t.dataset.bare != null && (!(S.bare[Number(t.dataset.bare)] || {}).smma || (S.bare[Number(t.dataset.bare)] || {}).err)) { const b = S.bare[Number(t.dataset.bare)]; if (!b) return; const f = $('#addform'); f.reset(); syncNote();
+    f.editor.value = canon(EDITORS, b.editor) || EDITORS[0]; f.client.value = canon(CLIENTS, String(b.client).split(/\s*,\s*/)[0]) || CLIENTS[0]; $('#add').showModal(); f.name.focus(); return; }
+  if (t.dataset.bare != null) { const b = S.bare[Number(t.dataset.bare)]; if (!b) return; const f = $('#batchform'); f.reset(); S.batch = b;
+    $('#b-s').textContent = `${b.editor} · ${b.client || 'No client'} · ${nice(b.date)} · ${b.videos} video${b.videos === 1 ? '' : 's'} reported`;
+    f.ok.max = b.videos; f.rev.max = b.videos; if (b.rv) { f.ok.value = b.rv.ok; f.rev.value = b.rv.rev; } syncBatch(); $('#batch').showModal(); f.ok.select(); return; }
+  if (t.id === 'addbtn' || t.id === 'addtop') { S.fixing = null; const f = $('#addform'); f.reset(); syncNote(); $('#add').showModal(); f.name.focus(); return; }
+});
+document.addEventListener('submit', (e) => {
+  e.preventDefault(); const f = e.target;
+  if (f.dataset.revk) { const x = find(f.dataset.revk); const note = f.note.value.trim(); if (!x || !note) return;
+    go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'revision', round: x.revs + 1, note, cause: f.cause.value }), x.k); S.open = null; S.dopen = null; render(); return; }
+  if (f.id === 'whyform') { const k = S.whyKey; const why = f.why.value.trim(); if (!k) return; if (why.length < 10) { f.why.focus(); toast('Write a real reason (at least a few words).'); return; }
+    const u = new URLSearchParams({ usp: 'pp_url' }); u.set(`entry.${BF.date}`, today()); u.set(`entry.${BF.pm}`, $('#pm').value); u.set(`entry.${BF.client}`, k.c); u.set(`entry.${BF.week}`, `${k.ym} W${k.w}`); u.set(`entry.${BF.why}`, why);
+    S.behind = [...(S.behind || []), { client: k.c, week: `${k.ym} W${k.w}`, why, pm: $('#pm').value, local: true }]; ls.set('behindLocal', JSON.stringify(S.behind.filter((x) => x.local)));
+    go(`${BEHIND_FORM}?${u.toString()}`, null, 'Reason saved. A tab opened to confirm it (you can close it).', true); $('#why').close(); render(); return; }
+  if (f.id === 'batchform') { const b = S.batch; if (!b) return; const ok = Math.max(0, parseInt(f.ok.value, 10) || 0); const rev = Math.max(0, parseInt(f.rev.value, 10) || 0); const note = f.note.value.trim();
+    if (!ok && !rev) { f.ok.focus(); toast('Enter how many were approved or sent for revision.'); return; }
+    if (ok + rev > b.videos) { f.ok.focus(); toast(`That adds up to ${ok + rev}, but the EOD reports ${b.videos}.`); return; }
+    if (rev && !note) { f.note.focus(); toast('Write what was in the revisions first.'); return; }
+    const client = String(b.client).split(/\s*,\s*/)[0];
+    go(formLink({ editor: b.editor, client, name: `Batch ${b.date} · ${b.videos} videos`, result: rev ? 'revision' : 'done', round: rev, note, cause: (f.querySelector('[name=cause]:checked') || {}).value, other: `Approved ${ok} · Sent for revision ${rev} · of ${b.videos} videos` }));
+    $('#batch').close(); return; }
+  if (f.id === 'addform' && f.other.checked) { const what = f.name.value.trim(); if (!what) { f.name.focus(); return; }
+    go(formLink({ editor: f.editor.value, client: f.client.value, name: `Other work – ${what}`.slice(0, 120), result: 'done', other: `Other work, not a video edit: ${what}` }), null); $('#add').close(); render(); return; }
+  if (f.id === 'addform') { const d = Object.fromEntries(new FormData(f)); if (d.result === 'revision' && !d.note.trim()) { f.note.focus(); toast('Write what was in the revision first.'); return; }
+    if (S.fixing) { S.errOk.add(S.fixing); ls.set('errok', JSON.stringify([...S.errOk])); S.fixing = null; }
+    const x = find(`${who(d.editor)}|${vKey(d.name)}`); go(formLink({ editor: d.editor, client: d.client, name: d.name.trim(), result: d.result, round: (x ? x.revs : 0) + 1, note: d.note.trim(), cause: d.cause }), x ? x.k : null); $('#add').close(); draw(); }
+});
+$('#pm').addEventListener('change', (e) => ls.set('pm', e.target.value));
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.wk')) { const k = Number(d.dataset.wk); if (d.open) S.wkOpen.add(k); else S.wkOpen.delete(k); } }, true);
+document.addEventListener('keydown', (e) => { const c = e.target.closest && e.target.closest('[data-cell]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); weekPopup(c.dataset.cell); } });
+$('#dq').addEventListener('input', (e) => { S.dq = e.target.value; render(); });
+S.mode = ls.get('mode') === 'detail' ? 'detail' : 'simple';
+function syncNote() { const f = $('#addform'); const oth = f.other.checked; const rev = !oth && f.result.value !== 'done'; f.note.required = rev; $('#a-note-l').hidden = !rev; $('#a-causes').hidden = !rev;
+  $('#a-dec').hidden = oth; $('#a-name-l').textContent = oth ? 'What did they work on?' : 'Content name'; f.name.placeholder = oth ? 'e.g. Shot list for next week, thumbnails' : 'e.g. VSL B062'; f.name.setAttribute('list', oth ? '' : 'names'); }
+$('#addform').addEventListener('change', (e) => { if (e.target.name === 'result' || e.target.name === 'other') syncNote(); });
+function syncBatch() { const f = $('#batchform'); const rev = (parseInt(f.rev.value, 10) || 0) > 0; f.note.required = rev; $('#b-note-l').hidden = !rev; $('#b-causes').hidden = !rev; }
+$('#batchform').addEventListener('input', syncBatch);
+{ const pm = ls.get('pm'); if (pm) $('#pm').value = pm; }
+$('#a-ed').innerHTML = EDITORS.map((x) => `<option>${x}</option>`).join('');
+$('#a-cl').innerHTML = CLIENTS.map((x) => `<option>${x}</option>`).join('');
+$('#b-causes').innerHTML = CAUSES.map(([c], i) => `<label><input type="radio" name="cause" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`).join('');
+$('#a-causes').innerHTML = CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('');
+syncNote(); undoDraw(); render(); load();
+setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - S.at > 120000) load(); }, 60000);
+</script>
+</body>
+</html>
