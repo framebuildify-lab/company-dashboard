@@ -304,7 +304,7 @@ async function readSheet(_, fileId) {
     return { get, txt: (s) => String(get(s) ?? '').trim(), grid, stamp: r[0] }; });
 }
 
-const S = { items: [], view: 'wait', open: null, panel: null, at: 0, busy: false, pend: {}, showAll: false, cm: today().slice(0, 7), pmeod: null, errOk: new Set() };
+const S = { items: [], view: 'wait', open: null, panel: null, at: 0, busy: false, pend: {}, showAll: false, cm: '', pmeod: null, errOk: new Set() };
 try { S.errOk = new Set(JSON.parse(ls.get('errok') || '[]')); } catch { S.errOk = new Set(); }
 try { S.behind = JSON.parse(ls.get('behindLocal') || '[]'); } catch { S.behind = []; }
 try { S.pend = JSON.parse(ls.get('pend') || '{}'); } catch { S.pend = {}; }
@@ -406,10 +406,14 @@ function draw() {
 // Client weeks run Monday–Friday (user, 29 Nov 2026): a week belongs to the month its Monday is in (4 or 5 a month), and also counts the
 // weekend after it (Monday to Sunday). from/to are what each week counts; mon/fri are the days shown.
 const addD = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
-const cW = (ym) => { const out = []; let d = `${ym}-01`; while (new Date(`${d}T12:00:00`).getDay() !== 1) d = addD(d, 1);
-  for (let w = 1; d.startsWith(ym); w++, d = addD(d, 7)) out.push({ w, mon: d, fri: addD(d, 4), from: d, to: addD(d, 6) }); return out; };
-const curYm = () => { const g = new Date(`${today()}T12:00:00`).getDay(); return addD(today(), -((g + 6) % 7)).slice(0, 7); };
-const WEEKS = () => cW(curYm()).map((x, i) => ({ i, from: x.from, to: x.to, label: `Week ${x.w}`, range: `${nice(x.mon).replace(/^\w+, /, '')} – ${nice(x.fri).replace(/^\w+, /, '')}` }));
+// A week belongs to the month of its Wednesday (most of its days), so Mon 30 Nov – Fri 4 Dec is Week 1 of December (user, 30 Nov 2026).
+const cW = (ym) => { const out = []; let d = addD(`${ym}-01`, -6); while (new Date(`${d}T12:00:00`).getDay() !== 1) d = addD(d, 1); while (addD(d, 2).slice(0, 7) < ym) d = addD(d, 7);
+  for (let w = 1; addD(d, 2).startsWith(ym); w++, d = addD(d, 7)) out.push({ w, mon: d, fri: addD(d, 4), from: d, to: addD(d, 6) }); return out; };
+const curYm = () => { const g = new Date(`${today()}T12:00:00`).getDay(); return addD(today(), 2 - ((g + 6) % 7)).slice(0, 7); }; // the month of this week's Wednesday
+// Approved dropdowns: last month's weeks and this month's, each labelled with its month, so nothing approved disappears when a month turns.
+const prevYm = (ym) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 2, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const monthOf = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString('en', { month: 'long' });
+const WEEKS = () => [prevYm(curYm()), curYm()].filter((ym) => ym >= FIRST_MONTH).flatMap((ym) => cW(ym).map((x) => ({ i: `${ym}-${x.w}`, from: x.from, to: x.to, label: `Week ${x.w} of ${monthOf(ym)}`, range: `${nice(x.mon).replace(/^\w+, /, '')} – ${nice(x.fri).replace(/^\w+, /, '')}` })));
 const inW = (d, w) => d && d >= w.from && d <= w.to;
 // Clients table, as on the CEO dashboard: videos done / weekly target, one column per week (1–7, 8–14, 15–21, 22–end).
 // Videos on a day: the PM's "Videos delivered today" in his EOD when he sent one that day; otherwise the editors' EODs naming the client (split between the clients an EOD names).
@@ -426,16 +430,16 @@ const vidsIn = (c, from, to) => { let n = 0; for (let d = from; d <= to; d = plu
 const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
 function cwHtml() {
   if (!S.at) return `<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div></div><p class="hint">${S.busy ? 'Loading the sheets…' : 'Shows once Google Drive is connected and the sheets load (see the note above).'}</p>`; // nothing loaded yet: no fake 0s or warnings
-  const ym = S.cm < FIRST_MONTH ? FIRST_MONTH : S.cm > curYm() ? curYm() : S.cm; const T = today();
+  const cm = S.cm || curYm(); const ym = cm < FIRST_MONTH ? FIRST_MONTH : cm > curYm() ? curYm() : cm; const T = today();
   const pmRows = (S.pmeod || []).filter((u) => Object.keys(u.status).length).sort((a, b) => String(a.date).localeCompare(String(b.date))); const last = pmRows[pmRows.length - 1];
   const rows = CLIENTS.map((c) => { const want = TARGETS[c] || 0; const ws = cW(ym).map((R) => { if (R.from > T || R.to < DATA_FROM) return null; return { R, made: vidsIn(c, R.from < DATA_FROM ? DATA_FROM : R.from, R.to > T ? T : R.to), now: T >= R.from && T <= R.to }; });
     return { c, want, ws, total: sum(ws.filter(Boolean), (x) => x.made) }; });
   const chip = (v) => (v ? `<span class="chip ${/on track/i.test(v) ? 'g' : /slightly|waiting/i.test(v) ? 'o' : /behind/i.test(v) ? 'r' : ''}">${esc(v)}</span>` : '<span class="mut">–</span>');
   const mon = new Date(`${ym}-15T12:00:00`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
-  const missing = ym === curYm() ? rows.filter(({ c, want, ws }) => { const cur = [...ws].reverse().find((x) => x && x.R.mon <= T); return cur && want && cur.made < want && !whyFor(c, ym, cur.R.w); }) : [];
-  return `${missing.length ? `<div class="whybar" role="alert"><b>${missing.length} client${missing.length === 1 ? ' is' : 's are'} behind this week with no reason.</b> Press “Why behind?” on each one: it has to be filled.</div>` : ''}<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div><span class="mpick"><button type="button" data-cm="-1" ${ym <= FIRST_MONTH ? 'disabled' : ''} aria-label="Previous month">‹</button><b>${mon}</b><button type="button" data-cm="1" ${ym >= curYm() ? 'disabled' : ''} aria-label="Next month">›</button></span></div>
+  const missing = rows.filter(({ c, want, ws }) => { const cur = [...ws].reverse().find((x) => x && addD(x.R.mon, 2) <= T && x.R.fri >= addD(T, -7)); /* a reason is due once a week is half over, for this week or last */ return cur && want && cur.made < want && !whyFor(c, ym, cur.R.w); });
+  return `${missing.length ? `<div class="whybar" role="alert"><b>${missing.length} client${missing.length === 1 ? ' is' : 's are'} behind with no reason for the latest week.</b> Press “Why behind?” on each one: it has to be filled.</div>` : ''}<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div><span class="mpick"><button type="button" data-cm="-1" ${ym <= FIRST_MONTH ? 'disabled' : ''} aria-label="Previous month">‹</button><b>${mon}</b><button type="button" data-cm="1" ${ym >= curYm() ? 'disabled' : ''} aria-label="Next month">›</button></span></div>
     <div class="dscroll"><table class="cwt"><thead><tr><th>Client</th>${cW(ym).map((R) => `<th>Week ${R.w}<small>${shortDay(R.mon)} – ${shortDay(R.fri)}</small></th>`).join('')}<th class="n">Month</th><th>Latest status${last ? `<small>PM EOD ${shortDay(last.date)}</small>` : ''}</th><th>Why behind<small>required when under target</small></th></tr></thead><tbody>
-    ${rows.map(({ c, want, ws, total }) => { const cur = [...ws].reverse().find((x) => x && x.R.mon <= T); const first = c.split(/\s+/)[0];
+    ${rows.map(({ c, want, ws, total }) => { const cur = [...ws].reverse().find((x) => x && addD(x.R.mon, 2) <= T); const first = c.split(/\s+/)[0];
       const lag = cur && want && cur.made < want; const why = cur ? whyFor(c, ym, cur.R.w) : null;
       const key = cur ? `${c}|${ym}|${cur.R.w}|${cur.made}|${want}` : '';
       return `<tr><td class="cn">${esc(c)}<small>${want ? `${want} a week` : 'no weekly target'}</small></td>${ws.map((x, i) => (!x ? `<td class="cg future"><span class="mut">${cW(ym)[i].to < DATA_FROM ? 'before 26 Nov' : 'not yet'}</span></td>`
@@ -465,7 +469,7 @@ function weekPopup(cell) { const [c, from, to, w, mon, fri] = cell.split('|'); c
 // Approved this month, grouped by the week it was approved.
 const byWeek = (its) => WEEKS().map((w) => ({ w, its: its.filter((x) => x.done && inW(x.done.d, w)).sort((a, b) => String(b.done.d).localeCompare(String(a.done.d))),
   batches: (S.bareMonth || []).filter((b) => b.rv && b.rv.ok && inW(b.rv.at, w)) }));
-S.wkOpen = new Set([Math.max(0, WEEKS().findIndex((w) => inW(today(), w)))]);
+S.wkOpen = new Set([(WEEKS().find((w) => inW(today(), w)) || WEEKS().slice(-1)[0] || {}).i]);
 const timeline = (x) => { let r = 0; return x.ev.map((v) => (v.o === 1 ? `<li class="e"><b>${esc(x.editor)}</b> · ${esc(v.status)}<br><small>${nice(v.d)}</small></li>`
   : v.kind === 'done' ? `<li class="d"><b>Approved</b>${v.pm ? ` by ${esc(v.pm)}` : ''}<br><small>${nice(v.d)}</small></li>`
   : `<li class="r"><b>Revision ${v.round || ++r}</b>${v.cause ? ` · ${esc(String(v.cause).replace(/\s*[–(-].*/, ''))}` : ''}<br>${esc(v.note || 'No note written.')}<br><small>${nice(v.d)}${v.pm ? ` · ${esc(v.pm)}` : ''}</small></li>`)).join(''); };
@@ -489,7 +493,7 @@ function drawDetail() {
     return `<tr class="${x.state === 'wait' ? 'rw' : ''}"><td class="nm">${esc(x.name)}<br><span style="font-size:11px;font-weight:500;color:${col}">${lab}</span></td><td>${esc(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${ed}</td><td>${pm}</td><td class="n">${x.revs}</td><td class="n">${waited == null ? '–' : `${waited}d`}</td><td>${nice(x.last)}</td><td class="ac">${acts}</td></tr>${form}`; };
   const grouped = () => { const wk = byWeek(list); const older = list.filter((x) => !wk.some((g) => g.its.includes(x)));
     return wk.map(({ w, its: wi, batches }) => `<tr class="wkr" data-wkt="${w.i}"><td colspan="9">${S.wkOpen.has(w.i) ? '▾' : '▸'} ${w.label} <span>· ${w.range} · ${wi.length + sum(batches, (b) => b.rv.ok)} approved${batches.length ? ` (${sum(batches, (b) => b.rv.ok)} SMMA)` : ''}</span></td></tr>${S.wkOpen.has(w.i) ? wi.map(rowFn).join('') + batches.map((b) => `<tr><td class="nm">${b.rv.ok} SMMA video${b.rv.ok === 1 ? '' : 's'} approved<br><span style="font-size:11px;font-weight:500;color:var(--good)">Approved ${nice(b.rv.at)}</span></td><td>${esc(b.editor)}</td><td>${esc(b.client)}</td><td>${b.videos} reported · EOD ${nice(b.date)}</td><td><span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? ` <span class="tag late">${b.rv.rev} for revision</span>` : ''}</td><td class="n">${b.rv.rev}</td><td class="n">–</td><td>${nice(b.rv.at)}</td><td></td></tr>`).join('') || (wi.length ? '' : '<tr><td colspan="9" style="color:var(--muted)">Nothing approved this week.</td></tr>') : ''}`).join('')
-      + (older.length ? `<tr class="wkr" data-wkt="old"><td colspan="9">${S.wkOpen.has('old') ? '▾' : '▸'} Before this month <span>· ${older.length} approved</span></td></tr>${S.wkOpen.has('old') ? older.map(rowFn).join('') : ''}` : ''); };
+      + (older.length ? `<tr class="wkr" data-wkt="old"><td colspan="9">${S.wkOpen.has('old') ? '▾' : '▸'} Earlier <span>· ${older.length} approved</span></td></tr>${S.wkOpen.has('old') ? older.map(rowFn).join('') : ''}` : ''); };
   const bareErrRows = f === 'err' ? (S.bare || []).filter((b) => b.err).map((b) => `<tr class="rw"><td class="nm">${b.videos} video${b.videos === 1 ? '' : 's'} reported<br><span style="font-size:11px;font-weight:500;color:var(--accent)">${esc(b.err)}</span></td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td>EOD ${nice(b.date)}</td><td>–</td><td class="n">–</td><td class="n">–</td><td>${nice(b.date)}</td><td class="ac"><button class="sb ok" type="button" data-bare="${S.bare.indexOf(b)}">Log it correctly</button><button class="sb soft" type="button" data-errok="${esc(b.k)}">It’s fine</button></td></tr>`).join('') : '';
   $('#drows').innerHTML = (f === 'done' && !q && S.at ? grouped() : list.map(rowFn).join('') + bareErrRows)
     || `<tr><td colspan="9" style="color:var(--muted)">${S.at ? (f === 'wait' ? 'Nothing is waiting for your review.' : 'Nothing here.') : 'Loading…'}</td></tr>`;
@@ -543,7 +547,7 @@ async function load() {
 const find = (k) => S.items.find((x) => x.k === k);
 document.addEventListener('click', (e) => {
   const cell = e.target.closest('[data-cell]'); if (cell) { weekPopup(cell.dataset.cell); return; }
-  const wr = e.target.closest('[data-wkt]'); if (wr) { const k = wr.dataset.wkt === 'old' ? 'old' : Number(wr.dataset.wkt); if (S.wkOpen.has(k)) S.wkOpen.delete(k); else S.wkOpen.add(k); render(); return; }
+  const wr = e.target.closest('[data-wkt]'); if (wr) { const k = wr.dataset.wkt; if (S.wkOpen.has(k)) S.wkOpen.delete(k); else S.wkOpen.add(k); render(); return; }
   const t = e.target.closest('button, [data-close]'); if (!t) return;
   if (t.matches('[data-close]')) { t.closest('dialog').close(); return; }
   if (t.dataset.whyview) { const [c, ym, w] = t.dataset.whyview.split('|'); const x = whyFor(c, ym, Number(w)); if (!x) return; const R = wkR(ym, Number(w));
@@ -554,7 +558,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.bareok != null) { const b = S.bare[Number(t.dataset.bareok)]; if (!b) return; const client = String(b.client).split(/\s*,\s*/)[0];
     go(formLink({ editor: b.editor, client, name: `Batch ${b.date} · ${b.videos} videos`, result: 'done', other: `Approved ${b.videos} · Sent for revision 0 · of ${b.videos} videos` }), null, `Approved all ${b.videos} videos. A tab opened to confirm it (you can close it).`);
     b.rv = { editor: b.editor, client, date: b.date, ok: b.videos, rev: 0, at: today() }; render(); return; }
-  if (t.dataset.cm) { const [y, m] = S.cm.split('-').map(Number); const d = new Date(y, m - 1 + Number(t.dataset.cm), 1); S.cm = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); return; }
+  if (t.dataset.cm) { const [y, m] = (S.cm || curYm()).split('-').map(Number); const d = new Date(y, m - 1 + Number(t.dataset.cm), 1); S.cm = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); return; }
   if (t.dataset.errok) { S.errOk.add(t.dataset.errok); ls.set('errok', JSON.stringify([...S.errOk])); load(); toast('Moved out of Errors.'); return; }
   if (t.dataset.fix) { const x = find(t.dataset.fix); if (!x) return; const f = $('#addform'); f.reset(); syncNote(); f.editor.value = canon(EDITORS, x.editor) || EDITORS[0]; const c = [...x.clients].map((k) => canon(CLIENTS, k)).find(Boolean); if (c) f.client.value = c;
     if (!STATUS_NAME_RE.test(x.name)) f.name.value = x.name; S.fixing = x.k; $('#add').showModal(); f.name.focus(); return; }
@@ -601,7 +605,7 @@ document.addEventListener('submit', (e) => {
     const x = find(`${who(d.editor)}|${vKey(d.name)}`); go(formLink({ editor: d.editor, client: d.client, name: d.name.trim(), result: d.result, round: (x ? x.revs : 0) + 1, note: d.note.trim(), cause: d.cause }), x ? x.k : null); $('#add').close(); draw(); }
 });
 $('#pm').addEventListener('change', (e) => ls.set('pm', e.target.value));
-document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.wk')) { const k = Number(d.dataset.wk); if (d.open) S.wkOpen.add(k); else S.wkOpen.delete(k); } }, true);
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.wk')) { const k = d.dataset.wk; if (d.open) S.wkOpen.add(k); else S.wkOpen.delete(k); } }, true);
 document.addEventListener('keydown', (e) => { const c = e.target.closest && e.target.closest('[data-cell]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); weekPopup(c.dataset.cell); } });
 $('#dq').addEventListener('input', (e) => { S.dq = e.target.value; render(); });
 S.mode = ls.get('mode') === 'detail' ? 'detail' : 'simple';
