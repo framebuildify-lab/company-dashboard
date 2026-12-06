@@ -288,17 +288,23 @@ function bytesFromResult(res) {
     if (!b && typeof blk.text === 'string') { try { const j = JSON.parse(blk.text); if (j && typeof j.content === 'string') b = dec(j.content); } catch { /* not JSON */ } } }
   return b;
 }
-const GIDS = {"1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k":713733884,"1OoiTvZ4VT_Hnws3z_PWUCADLVJXLmiq-c5UR2kDrNDQ":1589253377,"1LlUFMgjZ1lklVPkcoSNtQt81rKI0UOzCTX091EkF36g":2094300364,"1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw":1330316838,"1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ":59299332,"17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw":710296336};
-// CSV with quoted fields, commas and line breaks inside quotes.
+// Without the Google Drive connector (anyone outside the organization, e.g. Zayed), read each sheet's response tab as CSV:
+// the sheets are shared "anyone with the link can view" (user, 1 Dec 2026).
+const GIDS = { '1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k': 713733884, '1OoiTvZ4VT_Hnws3z_PWUCADLVJXLmiq-c5UR2kDrNDQ': 1589253377, '1LlUFMgjZ1lklVPkcoSNtQt81rKI0UOzCTX091EkF36g': 2094300364,
+  '1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw': 1330316838, '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ': 59299332, '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw': 710296336 };
 function parseCsv(t) { const rows = []; let row = []; let f = ''; let q = false;
   for (let i = 0; i < t.length; i++) { const c = t[i];
     if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
     else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
   if (f !== '' || row.length) { row.push(f); rows.push(row); } return rows; }
-async function readSheet(_, fileId) {
-  const r = await fetch(`https://docs.google.com/spreadsheets/d/${fileId}/export?format=csv&gid=${GIDS[fileId]}&t=${Date.now()}`, { cache: 'no-store' });
-  if (!r.ok) throw { code: 'http', status: r.status };
-  const rows = parseCsv(await r.text()); const head = (rows[0] || []).map((h) => String(h).trim().toLowerCase());
+async function sheetRows(mcp, fileId) {
+  if (mcp === 'csv') { const r = await fetch(`https://docs.google.com/spreadsheets/d/${fileId}/export?format=csv&gid=${GIDS[fileId]}&t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw { code: 'http', status: r.status }; return parseCsv(await r.text()); }
+  const res = await mcp.callTool('Google Drive', 'download_file_content', { fileId, exportMimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, { cache: false });
+  const bytes = bytesFromResult(res); if (!bytes) throw { code: 'unreadable' };
+  const wb = XLSX.read(bytes, { type: 'array' }); const tab = wb.SheetNames.find((n) => /form responses/i.test(n)) || wb.SheetNames[0];
+  return XLSX.utils.sheet_to_json(wb.Sheets[tab], { header: 1, raw: true, defval: '' }); }
+async function readSheet(mcp, fileId) {
+  const rows = await sheetRows(mcp, fileId); const head = (rows[0] || []).map((h) => String(h).trim().toLowerCase());
   return rows.slice(1).filter((r) => String(r[0]).trim() !== '').map((r) => { const get = (s) => { const is = head.map((h, i) => (h === s || h.startsWith(s) ? i : -1)).filter((i) => i >= 0); const hit = is.find((i) => String(r[i] ?? '').trim() !== ''); return hit == null ? '' : r[hit]; };
     const grid = (pre) => Object.fromEntries(head.map((h, i) => [h, i]).filter(([h]) => h.startsWith(`${pre} [`)).map(([, i]) => [String(rows[0][i]).replace(/^.*\[(.*)\]\s*$/, '$1').trim(), String(r[i] ?? '').trim()]).filter(([, v]) => v));
     return { get, txt: (s) => String(get(s) ?? '').trim(), grid, stamp: r[0] }; });
@@ -531,16 +537,17 @@ function go(url, key, msg, noUndo) { if (!noUndo) undoKeep(url); url = url.repla
 
 async function load() {
   if (S.busy) return; S.busy = true; $('#refresh').classList.add('spin');
-  const mcp = true; const n = $('#notice');
+  const mcp = 'csv'; const n = $('#notice');
   if (!mcp) { n.hidden = false; n.className = 'notice'; n.innerHTML = '<b>Connect Google Drive to start.</b> Nothing can load until then.<ol><li>In claude.ai open Settings → Connectors → Google Drive → Connect, and sign in with the Google account the Framebuildify sheets were shared with.</li><li>Come back to this page and tap refresh ↻. When it asks to use Google Drive, press Allow.</li></ol>'; $('#sub').textContent = 'Not connected yet'; }
   else try {
     const eods = (await Promise.all(SHEETS.eod.map((id, src) => readSheet(mcp, id).then((rs) => rs.map((r) => ({ ...r, src }))).catch(() => [])))).flat();
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
     const bh = await readSheet(mcp, BEHIND_SHEET).then((rs) => rs.map((r) => ({ client: r.txt('client'), week: r.txt('week'), why: r.txt('why is this client behind'), pm: r.txt('project manager') }))).catch(() => null);
     if (bh) { const keep = (S.behind || []).filter((x) => x.local && !bh.some((y) => y.client === x.client && y.week === x.week && y.why === x.why)); S.behind = [...bh, ...keep]; ls.set('behindLocal', JSON.stringify(keep)); }
+    if (mcp === 'csv' && !eods.length) throw { code: 'csv-empty' };
     build(eods, await readSheet(mcp, SHEETS.input)); S.at = Date.now(); n.hidden = true;
     $('#sub').textContent = `Updated ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })} · tap a video for its details`;
-  } catch (e) { n.hidden = false; n.className = 'notice'; n.innerHTML = '<b>The sheets could not be loaded.</b> Check your internet connection, then tap refresh ↻.'; }
+  } catch (e) { n.hidden = false; n.className = 'notice'; n.innerHTML = mcp === 'csv' ? '<b>The sheets could not be loaded here.</b> Open the live page instead: <a href="https://framebuildify-lab.github.io/company-dashboard/" target="_blank" rel="noopener">framebuildify-lab.github.io/company-dashboard</a>' : '<b>The sheets could not be opened.</b> Check that Google Drive is connected with the account the sheets were shared with, then tap refresh.'; }
   S.busy = false; $('#refresh').classList.remove('spin'); undoDraw(); render();
 }
 
