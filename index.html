@@ -201,7 +201,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <label for="a-name"><span id="a-name-l">Content name</span><input id="a-name" name="name" list="names" required placeholder="e.g. VSL B062"></label>
   <div class="chips" role="radiogroup" aria-label="Decision" id="a-dec"><label><input type="radio" name="result" value="revision" checked><span>↺ Revision</span></label><label><input type="radio" name="result" value="done"><span>✓ Approve</span></label></div>
   <label for="a-note" id="a-note-l">What was in the revision (required)<textarea id="a-note" name="note" maxlength="500" rows="3" required placeholder="e.g. Hook too slow, captions off after 0:40, wrong music"></textarea></label>
-  <div class="chips" role="radiogroup" aria-label="Cause" id="a-causes"></div>
+  <div class="chips" role="radiogroup" aria-label="Cause" id="a-causes"></div><div id="a-byw"></div>
   <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
 </form><datalist id="names"></datalist></dialog>
 <dialog id="batch" aria-labelledby="b-t"><form class="dlg" id="batchform" autocomplete="off">
@@ -209,7 +209,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <div class="row" style="gap:10px"><label for="b-ok" style="flex:1">How many approved<input id="b-ok" name="ok" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
     <label for="b-rev" style="flex:1">How many sent for revision<input id="b-rev" name="rev" type="number" min="0" step="1" value="0" inputmode="numeric"></label></div>
   <label for="b-note" id="b-note-l">What was in the revisions (required)<textarea id="b-note" name="note" maxlength="500" rows="3" placeholder="e.g. 2 had wrong captions, 1 needed a faster hook"></textarea></label>
-  <div class="chips" role="radiogroup" aria-label="Cause" id="b-causes"></div>
+  <div class="chips" role="radiogroup" aria-label="Cause" id="b-causes"></div><div id="b-byw"></div>
   <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
 </form></dialog>
 <dialog id="undo" aria-labelledby="u-t"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="u-t" style="font-size:16px">Undo a decision</h2><p class="hint">Your last 15 decisions, newest first. Undo cancels it in the sheet, and the video goes back to where it was.</p></div><button class="big soft" type="button" data-close aria-label="Close">✕</button></div><ul class="ul" id="u-l"></ul></dialog>
@@ -233,6 +233,8 @@ const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 14161800
 const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy'];
 const CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
 const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision' };
+const BYS = [['internal', 'Found in my QC'], ['client', 'Client sent it back']];
+const byChips = (id) => `<div class="chips" role="radiogroup" aria-label="Who found it"${id ? ` id="${id}"` : ''}>${BYS.map(([v, t], i) => `<label><input type="radio" name="by" value="${v}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const CAUSES = [['Editor mistake', 'Editor mistake – quality issue, skipped the brief or the PM Loom summary, didn\'t update the PM'], ['Client change', 'Client change – the client changed it, not a team error'], ['Unclear brief', 'Unclear brief – PM, editor or senior editor misread the brief']];
 const APPROVED_CAUSE = 'No revision (approved)';
 // Project Manager EOD: videos delivered per client, each client's status and why one is behind. Only readable by people it is shared with.
@@ -377,6 +379,7 @@ function card(x) {
   if (isOpen && S.panel === 'rev') panel = `<form class="panel" data-revk="${esc(x.k)}" autocomplete="off"><label for="rn-${esc(x.k)}" class="hint">What needs fixing? This becomes revision ${x.revs + 1}.</label>
       <textarea id="rn-${esc(x.k)}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
       <div class="chips" role="radiogroup" aria-label="Cause">${CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>
+      ${byChips()}
       <div class="row"><button class="big no" type="submit">${I.back}Send back</button><button class="big soft" type="button" data-close-card>Cancel</button></div></form>`;
   if (isOpen && S.panel === 'info') { let r = 0;
     panel = `<div class="panel"><ul class="tl">${x.ev.map((v) => (v.o === 1 ? `<li class="e"><b>${esc(x.editor)}</b> · ${esc(v.status)}<br><small>${nice(v.d)}</small></li>`
@@ -495,7 +498,7 @@ function drawDetail() {
     const acts = x.done ? `<button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`
       : `${S.pend[x.k] ? '<span class="tag ok">Saved · updating</span> ' : ''}<button class="sb ok" type="button" data-ok="${esc(x.k)}">Approve</button><button class="sb no" type="button" data-drev="${esc(x.k)}">Revision</button><button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`;
     const form = S.dopen === x.k ? `<tr class="rf"><td colspan="9"><form data-revk="${esc(x.k)}" autocomplete="off"><label class="wide" for="dn-${esc(x.k)}">What was in revision ${x.revs + 1} (required)<input id="dn-${esc(x.k)}" name="note" maxlength="500" required placeholder="Short and specific, the editor sees this"></label>
-        <label for="dc-${esc(x.k)}">Cause<select id="dc-${esc(x.k)}" name="cause">${CAUSES.map(([c]) => `<option>${c}</option>`).join('')}</select></label><button class="sb no" type="submit">Send for revision</button><button class="sb soft" type="button" data-dcancel>Cancel</button></form></td></tr>` : '';
+        <label for="dc-${esc(x.k)}">Cause<select id="dc-${esc(x.k)}" name="cause">${CAUSES.map(([c]) => `<option>${c}</option>`).join('')}</select></label><label for="db-${esc(x.k)}">Found by<select id="db-${esc(x.k)}" name="by">${BYS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><button class="sb no" type="submit">Send for revision</button><button class="sb soft" type="button" data-dcancel>Cancel</button></form></td></tr>` : '';
     return `<tr class="${x.state === 'wait' ? 'rw' : ''}"><td class="nm">${esc(x.name)}<br><span style="font-size:11px;font-weight:500;color:${col}">${lab}</span></td><td>${esc(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${ed}</td><td>${pm}</td><td class="n">${x.revs}</td><td class="n">${waited == null ? '–' : `${waited}d`}</td><td>${nice(x.last)}</td><td class="ac">${acts}</td></tr>${form}`; };
   const grouped = () => { const wk = byWeek(list); const older = list.filter((x) => !wk.some((g) => g.its.includes(x)));
     return wk.map(({ w, its: wi, batches }) => `<tr class="wkr" data-wkt="${w.i}"><td colspan="9">${S.wkOpen.has(w.i) ? '▾' : '▸'} ${w.label} <span>· ${w.range} · ${wi.length + sum(batches, (b) => b.rv.ok)} approved${batches.length ? ` (${sum(batches, (b) => b.rv.ok)} SMMA)` : ''}</span></td></tr>${S.wkOpen.has(w.i) ? wi.map(rowFn).join('') + batches.map((b) => `<tr><td class="nm">${b.rv.ok} SMMA video${b.rv.ok === 1 ? '' : 's'} approved<br><span style="font-size:11px;font-weight:500;color:var(--good)">Approved ${nice(b.rv.at)}</span></td><td>${esc(b.editor)}</td><td>${esc(b.client)}</td><td>${b.videos} reported · EOD ${nice(b.date)}</td><td><span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? ` <span class="tag late">${b.rv.rev} for revision</span>` : ''}</td><td class="n">${b.rv.rev}</td><td class="n">–</td><td>${nice(b.rv.at)}</td><td></td></tr>`).join('') || (wi.length ? '' : '<tr><td colspan="9" style="color:var(--muted)">Nothing approved this week.</td></tr>') : ''}`).join('')
@@ -510,7 +513,8 @@ function drawDetail() {
 const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
   $('#mode').textContent = det ? 'Simple view' : 'Detailed view'; $('#mode').setAttribute('aria-pressed', String(det)); if (det) drawDetail(); else draw(); }
-function formLink({ editor, client, name, result, round, note, cause, other }) {
+function formLink({ editor, client, name, result, round, note, cause, other, by }) {
+  if (result === 'revision' && by) other = [by === 'client' ? 'Asked by: Client' : 'Asked by: Internal QC', other].filter(Boolean).join(' · ');
   const u = new URLSearchParams({ usp: 'pp_url' }); const set = (k, v) => { if (v !== '' && v != null) u.set(`entry.${F[k]}`, v); };
   set('date', today()); set('pm', $('#pm').value); set('editor', canon(EDITORS, editor) || editor); set('client', canon(CLIENTS, client)); set('name', name);
   set('result', RESULT[result]); set('round', result === 'revision' ? String(round || 1) : result === 'done' && round ? String(round) : ''); set('notes', note || ''); set('cause', result !== 'revision' ? APPROVED_CAUSE : (CAUSES.find(([s]) => s === cause) || CAUSES[0])[1]); set('other', other || '');
@@ -593,7 +597,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
   if (f.dataset.revk) { const x = find(f.dataset.revk); const note = f.note.value.trim(); if (!x || !note) return;
-    go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'revision', round: x.revs + 1, note, cause: f.cause.value }), x.k); S.open = null; S.dopen = null; render(); return; }
+    go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'revision', round: x.revs + 1, note, cause: f.cause.value, by: f.by ? f.by.value : '' }), x.k); S.open = null; S.dopen = null; render(); return; }
   if (f.id === 'whyform') { const k = S.whyKey; const why = f.why.value.trim(); if (!k) return; if (why.length < 10) { f.why.focus(); toast('Write a real reason (at least a few words).'); return; }
     const u = new URLSearchParams({ usp: 'pp_url' }); u.set(`entry.${BF.date}`, today()); u.set(`entry.${BF.pm}`, $('#pm').value); u.set(`entry.${BF.client}`, k.c); u.set(`entry.${BF.week}`, `${k.ym} W${k.w}`); u.set(`entry.${BF.why}`, why);
     S.behind = [...(S.behind || []), { client: k.c, week: `${k.ym} W${k.w}`, why, pm: $('#pm').value, local: true }]; ls.set('behindLocal', JSON.stringify(S.behind.filter((x) => x.local)));
@@ -603,27 +607,28 @@ document.addEventListener('submit', (e) => {
     if (ok + rev > b.videos) { f.ok.focus(); toast(`That adds up to ${ok + rev}, but the EOD reports ${b.videos}.`); return; }
     if (rev && !note) { f.note.focus(); toast('Write what was in the revisions first.'); return; }
     const client = String(b.client).split(/\s*,\s*/)[0];
-    go(formLink({ editor: b.editor, client, name: `Batch ${b.date} · ${b.videos} videos`, result: rev ? 'revision' : 'done', round: rev, note, cause: (f.querySelector('[name=cause]:checked') || {}).value, other: `Approved ${ok} · Sent for revision ${rev} · of ${b.videos} videos` }));
+    go(formLink({ editor: b.editor, client, name: `Batch ${b.date} · ${b.videos} videos`, result: rev ? 'revision' : 'done', round: rev, note, cause: (f.querySelector('[name=cause]:checked') || {}).value, by: (f.querySelector('[name=by]:checked') || {}).value, other: `Approved ${ok} · Sent for revision ${rev} · of ${b.videos} videos` }));
     $('#batch').close(); return; }
   if (f.id === 'addform' && f.other.checked) { const what = f.name.value.trim(); if (!what) { f.name.focus(); return; }
     go(formLink({ editor: f.editor.value, client: f.client.value, name: `Other work – ${what}`.slice(0, 120), result: 'done', other: `Other work, not a video edit: ${what}` }), null); $('#add').close(); render(); return; }
   if (f.id === 'addform') { const d = Object.fromEntries(new FormData(f)); if (d.result === 'revision' && !d.note.trim()) { f.note.focus(); toast('Write what was in the revision first.'); return; }
     if (S.fixing) { S.errOk.add(S.fixing); ls.set('errok', JSON.stringify([...S.errOk])); S.fixing = null; }
-    const x = find(`${who(d.editor)}|${vKey(d.name)}`); go(formLink({ editor: d.editor, client: d.client, name: d.name.trim(), result: d.result, round: (x ? x.revs : 0) + 1, note: d.note.trim(), cause: d.cause }), x ? x.k : null); $('#add').close(); draw(); }
+    const x = find(`${who(d.editor)}|${vKey(d.name)}`); go(formLink({ editor: d.editor, client: d.client, name: d.name.trim(), result: d.result, round: (x ? x.revs : 0) + 1, note: d.note.trim(), cause: d.cause, by: d.by }), x ? x.k : null); $('#add').close(); draw(); }
 });
 $('#pm').addEventListener('change', (e) => ls.set('pm', e.target.value));
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.wk')) { const k = d.dataset.wk; if (d.open) S.wkOpen.add(k); else S.wkOpen.delete(k); } }, true);
 document.addEventListener('keydown', (e) => { const c = e.target.closest && e.target.closest('[data-cell]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); weekPopup(c.dataset.cell); } });
 $('#dq').addEventListener('input', (e) => { S.dq = e.target.value; render(); });
 S.mode = ls.get('mode') === 'detail' ? 'detail' : 'simple';
-function syncNote() { const f = $('#addform'); const oth = f.other.checked; const rev = !oth && f.result.value !== 'done'; f.note.required = rev; $('#a-note-l').hidden = !rev; $('#a-causes').hidden = !rev;
+function syncNote() { const f = $('#addform'); const oth = f.other.checked; const rev = !oth && f.result.value !== 'done'; f.note.required = rev; $('#a-note-l').hidden = !rev; $('#a-causes').hidden = !rev; $('#a-by').hidden = !rev;
   $('#a-dec').hidden = oth; $('#a-name-l').textContent = oth ? 'What did they work on?' : 'Content name'; f.name.placeholder = oth ? 'e.g. Shot list for next week, thumbnails' : 'e.g. VSL B062'; f.name.setAttribute('list', oth ? '' : 'names'); }
 $('#addform').addEventListener('change', (e) => { if (e.target.name === 'result' || e.target.name === 'other') syncNote(); });
-function syncBatch() { const f = $('#batchform'); const rev = (parseInt(f.rev.value, 10) || 0) > 0; f.note.required = rev; $('#b-note-l').hidden = !rev; $('#b-causes').hidden = !rev; }
+function syncBatch() { const f = $('#batchform'); const rev = (parseInt(f.rev.value, 10) || 0) > 0; f.note.required = rev; $('#b-note-l').hidden = !rev; $('#b-causes').hidden = !rev; $('#b-by').hidden = !rev; }
 $('#batchform').addEventListener('input', syncBatch);
 { const pm = ls.get('pm'); if (pm) $('#pm').value = pm; }
 $('#a-ed').innerHTML = EDITORS.map((x) => `<option>${x}</option>`).join('');
 $('#a-cl').innerHTML = CLIENTS.map((x) => `<option>${x}</option>`).join('');
+$('#a-byw').innerHTML = byChips('a-by'); $('#b-byw').innerHTML = byChips('b-by');
 $('#b-causes').innerHTML = CAUSES.map(([c], i) => `<label><input type="radio" name="cause" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`).join('');
 $('#a-causes').innerHTML = CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('');
 syncNote(); undoDraw(); render(); load();
