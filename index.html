@@ -231,7 +231,7 @@ const SHEETS = { eod: ['1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k', '1OoiTvZ4
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScLaL3_wgJmIq2gEssljmw7rgcB5QLMNZPY7PIaeW5wUQppxA/viewform';
 const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 1416180093, name: 325503319, result: 2094603367, round: 506462524, notes: 1322960637, cause: 2030159497, other: 15658426 };
 const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy'];
-const CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
+let CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
 const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision' };
 const BYS = [['internal', 'Found in my QC'], ['client', 'Client sent it back']];
 const byChips = (id) => `<div class="chips" role="radiogroup" aria-label="Who found it"${id ? ` id="${id}"` : ''}>${BYS.map(([v, t], i) => `<label><input type="radio" name="by" value="${v}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
@@ -242,7 +242,7 @@ const PMEOD_SHEET = '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ';
 const PMEOD_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe9lV9zSNRaOWf_quzD2XO7TiMTFUC05jB8fK65tRQiNU1Sgw/viewform';
 const PMEOD_F = { date: 1180720396, name: 1388568882, behind: 251005635 };
 // Weekly video targets, copied from the CEO dashboard's Clients page on 29 Nov 2026. Change them here when a target changes.
-const TARGETS = { 'Andrew': 30, 'Cheddar': 30, 'JAY': 1, 'Kittyspout': 5, 'Timoo Armoo': 50, 'YSO Ecommerce': 7, 'Zafira Organics LTD': 7 };
+let TARGETS = { 'Andrew': 30, 'Cheddar': 30, 'JAY': 1, 'Kittyspout': 5, 'Timoo Armoo': 50, 'YSO Ecommerce': 7, 'Zafira Organics LTD': 7 };
 const FIRST_MONTH = '2026-11';
 // Everything counts from 26 Nov 2026: earlier entries were testing (user, 29 Nov 2026).
 const DATA_FROM = '2026-11-26';
@@ -292,8 +292,9 @@ function bytesFromResult(res) {
 }
 // Without the Google Drive connector (anyone outside the organization, e.g. Zayed), read each sheet's response tab as CSV:
 // the sheets are shared "anyone with the link can view" (user, 1 Dec 2026).
+const CLIENT_SHEET = '155CY9Yu08kyd2cR22Ey0L7dWcztxT5PPLM_Do5rCGOU';
 const GIDS = { '1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k': 713733884, '1OoiTvZ4VT_Hnws3z_PWUCADLVJXLmiq-c5UR2kDrNDQ': 1589253377, '1LlUFMgjZ1lklVPkcoSNtQt81rKI0UOzCTX091EkF36g': 2094300364,
-  '1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw': 1330316838, '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ': 59299332, '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw': 710296336 };
+  '155CY9Yu08kyd2cR22Ey0L7dWcztxT5PPLM_Do5rCGOU': 0, '1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw': 1330316838, '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ': 59299332, '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw': 710296336 };
 function parseCsv(t) { const rows = []; let row = []; let f = ''; let q = false;
   for (let i = 0; i < t.length; i++) { const c = t[i];
     if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
@@ -547,6 +548,9 @@ async function load() {
   const mcp = 'csv'; const n = $('#notice');
   if (!mcp) { n.hidden = false; n.className = 'notice'; n.innerHTML = '<b>Connect Google Drive to start.</b> Nothing can load until then.<ol><li>In claude.ai open Settings → Connectors → Google Drive → Connect, and sign in with the Google account the Framebuildify sheets were shared with.</li><li>Come back to this page and tap refresh ↻. When it asks to use Google Drive, press Allow.</li></ol>'; $('#sub').textContent = 'Not connected yet'; }
   else try {
+    // Clients and weekly targets follow the CEO dashboard (8 Dec 2026): it writes its active clients to this sheet. The built-in list stays if it can't load.
+    await sheetRows(mcp, CLIENT_SHEET).then((rows) => { const cs = rows.slice(1).map((r) => [String(r[0] ?? '').trim(), Number(r[2]) || 0]).filter((r) => r[0]);
+      if (cs.length) { CLIENTS = cs.map((r) => r[0]); TARGETS = Object.fromEntries(cs); const sel = $('#a-cl'); if (sel) sel.innerHTML = CLIENTS.map((x) => `<option>${esc(x)}</option>`).join(''); } }).catch(() => {});
     const eods = (await Promise.all(SHEETS.eod.map((id, src) => readSheet(mcp, id).then((rs) => rs.map((r) => ({ ...r, src }))).catch(() => [])))).flat();
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
     const bh = await readSheet(mcp, BEHIND_SHEET).then((rs) => rs.map((r) => ({ client: r.txt('client'), week: r.txt('week'), why: r.txt('why is this client behind'), pm: r.txt('project manager') }))).catch(() => null);
