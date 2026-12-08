@@ -246,6 +246,7 @@ a { color: var(--ink); text-underline-offset: 3px; } .hint a { color: var(--ink2
 /* Clients table: always the full table, no sideways scroll (user, 8 Dec 2026). Page as wide as the dashboard; the table shrinks to fit. */
 .wrap { max-width: 1240px; } .cwt { min-width: 0; table-layout: auto; } .cw .dscroll, #dcw .dscroll { overflow-x: visible; } .cg { min-width: 0; } .cwt td.st { min-width: 0; } .cwt td, .cwt th { padding-left: 5px; padding-right: 5px; }
 @media (max-width: 700px) { .cw .dscroll, #dcw .dscroll { overflow-x: auto; } .cwt { min-width: 640px; } }
+a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-left: 6px; font-size: 11px; padding: 2px 9px; vertical-align: 1px; }
 /* ===== end dashboard look ===== */
 </style>
 </head>
@@ -346,6 +347,10 @@ const READY_RE = /review|sent|finish|done|complete|deliver|ready/i;
 const BATCH_RE = /^batch\s+(\d{4}-\d{2}-\d{2})/i;
 const OTHER_RE = /^(task|yso|yso[\s_-]*task)$|shot\s*list|^other work\b/i;
 const COLORS = ['#e5484d', '#3e8ef7', '#30a46c', '#f76b15', '#8e4ec6', '#12a594', '#d6409f', '#ad7f58'];
+// Edit (user, 8 Dec 2026): every EOD answer has a Google Forms edit link (Apps Script fillEodEditLinks writes it into "Edit link").
+// "Edit" opens the EOD already filled in; the PM fixes it and presses Submit, and the same row in the sheet changes.
+const editOk = (u) => (/^https:\/\/docs\.google\.com\/forms\/[^\s"'<>]+$/.test(String(u || '').trim()) ? String(u).trim() : '');
+const editA = (u, cls = 'big soft') => (u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener" data-edit title="Opens this EOD in Google Forms, already filled in. Fix it and press Submit; this page updates when you come back.">✎ Edit</a>` : '');
 const I = { ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>' };
 
 const $ = (s) => document.querySelector(s);
@@ -408,7 +413,7 @@ function build(eods, input) {
   const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
   const bare = []; S.eodVids = []; S.eodAll = []; S.otherAll = []; S.revWork = []; // other work (not a video edit), per client, for the small meter
   for (const r of eods) {
-    const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue; const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
+    const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue; const edit = editOk(r.txt('edit link')); const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
     if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
     for (const i of [1, 2, 3]) { const nm = r.txt(`content ${i}`); if (nm && OTHER_RE.test(nm) && clients.length === 1) S.otherAll.push({ date, client: clients[0], editor, name: nm }); }
     const named = [1, 2, 3].map((i) => ({ name: r.txt(`content ${i}`), status: r.txt(`content ${i} status`) })).filter((c) => c.name && !OTHER_RE.test(c.name));
@@ -421,9 +426,9 @@ function build(eods, input) {
     const vids = Number(r.get('videos finished')) || named.filter((c) => !c.rev && READY_RE.test(c.status)).length; if (vids && clients.length) S.eodVids.push({ date, clients, videos: vids, editor, names: named.map((c) => `${c.name}${c.status ? ` (${c.status})` : ''}`).join(', '), did: r.txt('what they did (from discord)') });
     if (r.txt('what they did (from discord)')) continue;
     for (const c of revs) { const i = named.findIndex((x) => vKey(x.name) === vKey(c.name)); if (i >= 0) named[i] = c; else named.push(c); }
-    if (!named.some((c) => !c.rev)) { const v = Number(r.get('videos finished')) || 0; if (editor && v) bare.push({ date, editor, client: clients.join(', '), videos: v, smma: r.src === 1 }); if (!named.length) continue; }
+    if (!named.some((c) => !c.rev)) { const v = Number(r.get('videos finished')) || 0; if (editor && v) bare.push({ date, editor, client: clients.join(', '), videos: v, smma: r.src === 1, edit }); if (!named.length) continue; }
     for (const c of named) {
-      const e = at(editor, c.name); if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on' }); }
+      const e = at(editor, c.name); if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on', edit }); }
   }
   const seen = new Set(); const batches = [];
   S.pmRows = input.map((r) => ({ editor: r.txt('editor'), name: r.txt('content name'), result: r.txt('result'), date: day(r.get('date')) || day(r.stamp) }));
@@ -450,7 +455,7 @@ function build(eods, input) {
     const state = done ? 'done' : last.kind === 'rev' ? 'back' : lastEd && !READY_RE.test(lastEd.status) ? 'work' : 'wait'; // "Sent to PM for review" waits for the PM; "Still working" is ongoing
     const lastPm = [...e.ev].reverse().find((x) => x.o === 2);
     const err = done || S.errOk.has(e.k) ? '' : errOf(e);
-    return { ...e, client: [...e.clients].find((c) => canon(CLIENTS, c)) || [...e.clients][0] || '', revs, last: last.d || '', lastEd, lastPm, done, state: err ? 'err' : state, err, thisMonth: !!(done && done.d >= `${month}01`) };
+    return { ...e, client: [...e.clients].find((c) => canon(CLIENTS, c)) || [...e.clients][0] || '', revs, last: last.d || '', lastEd, lastPm, done, edit: [...e.ev].reverse().map((v) => v.edit).find(Boolean) || '', state: err ? 'err' : state, err, thisMonth: !!(done && done.d >= `${month}01`) };
   });
   for (const b of bare) { const hit = batches.filter((x) => who(x.editor) === who(b.editor) && x.date === b.date && (!x.client || String(b.client).toLowerCase().includes(x.client.toLowerCase()))).pop(); if (hit) b.rv = hit; }
   for (const b of bare) { b.k = `bare|${who(b.editor)}|${b.date}|${vKey(b.client)}`; b.err = b.rv || S.errOk.has(b.k) ? '' : !canon(EDITORS, b.editor) ? `Unknown editor "${b.editor}"` : !String(b.client).split(/\s*,\s*/).some((c) => canon(CLIENTS, c)) ? `Unknown client "${b.client || 'none'}"` : ''; }
@@ -470,7 +475,7 @@ function card(x) {
   if (x.state === 'err') return `<article class="card"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
     <div class="info" style="cursor:default"><h3>${esc(x.name)}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''} · ${nice(x.last)}<span class="tag late">Error</span></p><p class="errbox">${esc(x.err)}</p></div>
     <div class="acts"><button class="big ok" type="button" data-fix="${esc(x.k)}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(x.k)}">It’s fine</button></div></article>`;
-  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button></div>`;
+  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button>${editA(x.edit)}</div>`;
   let panel = '';
   if (isOpen && S.panel === 'rev') panel = `<form class="panel" data-revk="${esc(x.k)}" autocomplete="off"><label for="rn-${esc(x.k)}" class="hint">What needs fixing? This becomes revision ${x.revs + 1}.</label>
       <textarea id="rn-${esc(x.k)}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
@@ -498,7 +503,7 @@ function draw() {
   const bareCards = bareShown.length ? bareShown.map((b) => [b, S.bare.indexOf(b)]).map(([b, i]) => `<article class="card"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span>
       <div class="info" style="cursor:default"><h3>${b.videos} video${b.videos === 1 ? '' : 's'} reported</h3><p>${esc(b.editor)}${b.client ? ` · ${esc(short(b.client))}` : ''} · ${nice(b.date)}${b.err ? '<span class="tag late">Error</span>' : b.rv ? `<span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? `<span class="tag late">${b.rv.rev} sent for revision</span>` : ''}` : `<span class="tag wait">${b.smma ? 'SMMA · not reviewed' : 'No video names'}</span>`}</p>
       ${b.err ? `<p class="errbox">${esc(b.err)}</p>` : ''}</div>
-      <div class="acts">${b.err ? `<button class="big ok" type="button" data-bare="${i}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(b.k)}">It’s fine</button>` : `${!b.rv ? `<button class="big ok" type="button" data-bareok="${i}">${I.ok}Approve all</button>` : ''}<button class="big soft" type="button" data-bare="${i}">${b.rv ? 'Change' : 'Count'}</button>`}</div></article>`).join('') : '';
+      <div class="acts">${b.err ? `<button class="big ok" type="button" data-bare="${i}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(b.k)}">It’s fine</button>` : `${!b.rv ? `<button class="big ok" type="button" data-bareok="${i}">${I.ok}Approve all</button>` : ''}<button class="big soft" type="button" data-bare="${i}">${b.rv ? 'Change' : 'Count'}</button>`}${editA(b.edit)}</div></article>`).join('') : '';
   if (S.view === 'done' && S.at) { const wk = byWeek(its);
     $('#list').innerHTML = wk.map(({ w, its: wi, batches }) => { const n = wi.length + sum(batches, (b) => b.rv.ok);
       return `<details class="wk" data-wk="${w.i}" ${S.wkOpen.has(w.i) ? 'open' : ''}><summary><span><b style="color:var(--ink)">${w.label}</b> · ${w.range}</span><b>${n} approved</b></summary><div class="list">${wi.map(card).join('')}${batches.map((b) => `<article class="card"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span><div class="info" style="cursor:default"><h3>${b.rv.ok} video${b.rv.ok === 1 ? '' : 's'} approved (by count)</h3><p>${esc(b.editor)} · ${esc(short(b.client))} · EOD ${nice(b.date)}</p></div></article>`).join('') || '<p class="hint" style="padding:4px 6px">Nothing approved this week.</p>'}</div></details>`; }).join('');
@@ -651,7 +656,7 @@ function salesHtml() {
       + li(t.drop, (x) => `<li>✋ Drop? <b>${esc(x.label)}</b> <span class="z">· ${x.noAns} follow-ups, no reply</span></li>`);
     const notes = mine.filter((r) => r.notes && !S_NONE.test(r.notes)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((r) => `<li><span class="z">${nice(r.date)}:</span> ${esc(r.notes)}</li>`).join('');
     return row + `<tr class="edx"><td colspan="10"><div class="slx">
-      <div><h4>EOD · ${esc(nice(d))}</h4>${names ? `<ul>${names}</ul>` : `<span class="z">${that.length ? 'Sent, all boxes empty.' : 'No EOD this day.'}</span>`}</div>
+      <div><h4>EOD · ${esc(nice(d))} ${that.map((r) => editA(r.edit, 'sb soft')).join('')}</h4>${names ? `<ul>${names}</ul>` : `<span class="z">${that.length ? 'Sent, all boxes empty.' : 'No EOD this day.'}</span>`}</div>
       <div><h4>To do now · ${todo}</h4>${tasks ? `<ul>${tasks}</ul>` : '<span class="z">Nothing waiting.</span>'}</div>
       <div><h4>Updates</h4>${notes ? `<ul>${notes}</ul>` : '<span class="z">No notes written.</span>'}${missed.length ? `<p class="bad" style="margin:6px 0 0">No EOD on ${esc(missed.map(nice).join(', '))}</p>` : ''}</div></div></td></tr>`; }).join('');
   return head(`<div class="edday" role="group" aria-label="Sales day"><button type="button" class="edstep" data-slstep="-1" aria-label="Previous day">‹</button><b>${esc(new Date(`${d}T12:00:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</b><button type="button" class="edstep" data-slstep="1" aria-label="Next day" ${d >= today() ? 'disabled' : ''}>›</button>${d < today() ? '<button type="button" class="dpill" data-sltoday>Today</button>' : ''}</div>`)
@@ -671,7 +676,7 @@ function drawDetail() {
     const ed = x.lastEd ? `${esc(x.lastEd.status)} <span style="color:var(--muted)">· ${nice(x.lastEd.d)}</span>` : '–';
     const pm = x.done ? `<span class="tag ok">Approved ${nice(x.done.d)}</span>` : x.lastPm ? `<span class="tag late">Rev ${x.revs} · ${nice(x.lastPm.d)}</span>` : '<span style="color:var(--muted)">None yet</span>';
     const acts = x.done ? `<button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`
-      : `${S.pend[x.k] ? '<span class="tag ok">Saved · updating</span> ' : ''}<button class="sb ok" type="button" data-ok="${esc(x.k)}">Approve</button><button class="sb no" type="button" data-drev="${esc(x.k)}">Revision</button><button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`;
+      : `${S.pend[x.k] ? '<span class="tag ok">Saved · updating</span> ' : ''}<button class="sb ok" type="button" data-ok="${esc(x.k)}">Approve</button><button class="sb no" type="button" data-drev="${esc(x.k)}">Revision</button><button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>${editA(x.edit, 'sb soft')}`;
     const form = S.dopen === x.k ? `<tr class="rf"><td colspan="9"><form data-revk="${esc(x.k)}" autocomplete="off"><label class="wide" for="dn-${esc(x.k)}">What was in revision ${x.revs + 1} (required)<input id="dn-${esc(x.k)}" name="note" maxlength="500" required placeholder="Short and specific, the editor sees this"></label>
         <label for="dc-${esc(x.k)}">Cause<select id="dc-${esc(x.k)}" name="cause">${CAUSES.map(([c]) => `<option>${c}</option>`).join('')}</select></label><label for="db-${esc(x.k)}">Found by<select id="db-${esc(x.k)}" name="by">${BYS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><button class="sb no" type="submit">Send for revision</button><button class="sb soft" type="button" data-dcancel>Cancel</button></form></td></tr>` : '';
     return `<tr class="${x.state === 'wait' ? 'rw' : ''}"><td class="nm">${esc(x.name)}<br><span style="font-size:11px;font-weight:500;color:${col}">${lab}</span></td><td>${esc(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${ed}</td><td>${pm}</td><td class="n">${x.revs}</td><td class="n">${waited == null ? '–' : `${waited}d`}</td><td>${nice(x.last)}</td><td class="ac">${acts}</td></tr>${form}`; };
@@ -683,7 +688,7 @@ function drawDetail() {
     || `<tr><td colspan="9" style="color:var(--muted)">${S.at ? (f === 'wait' ? 'Nothing is waiting for your review.' : 'Nothing here.') : 'Loading…'}</td></tr>`;
   const bareOpen = (S.bare || []).map((b, i) => [b, i]).filter(([b]) => !b.err && !b.rv);
   $('#dbareCard').hidden = !bareOpen.length;
-  $('#dbare').innerHTML = bareOpen.map(([b, i]) => `<tr><td>${nice(b.date)}</td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td class="n">${b.videos}</td><td class="n">${b.rv ? b.rv.ok : '–'}</td><td class="n">${b.rv ? b.rv.rev : '–'}</td><td class="ac"><button class="sb soft" type="button" data-bare="${i}">Count</button><button class="sb ok" type="button" data-bareok="${i}" title="Approve all ${b.videos}">Approve</button></td></tr>`).join('');
+  $('#dbare').innerHTML = bareOpen.map(([b, i]) => `<tr><td>${nice(b.date)}</td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td class="n">${b.videos}</td><td class="n">${b.rv ? b.rv.ok : '–'}</td><td class="n">${b.rv ? b.rv.rev : '–'}</td><td class="ac"><button class="sb soft" type="button" data-bare="${i}">Count</button><button class="sb ok" type="button" data-bareok="${i}" title="Approve all ${b.videos}">Approve</button>${editA(b.edit, 'sb soft')}</td></tr>`).join('');
 }
 const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
@@ -727,7 +732,7 @@ async function load() {
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
     const bh = await readSheet(mcp, BEHIND_SHEET).then((rs) => rs.map((r) => ({ client: r.txt('client'), week: r.txt('week'), why: r.txt('why is this client behind'), pm: r.txt('project manager') }))).catch(() => null);
     if (bh) { const keep = (S.behind || []).filter((x) => x.local && !bh.some((y) => y.client === x.client && y.week === x.week && y.why === x.why)); S.behind = [...bh, ...keep]; ls.set('behindLocal', JSON.stringify(keep)); }
-    S.sales = await readSheet(mcp, SALES_SHEET).then((rs) => rs.map((r) => ({ person: r.txt('your name'), date: day(r.get('date')) || day(r.stamp), dms: r.txt('new people dmed'), fu: r.txt('followed up'), rep: r.txt('replied'), calls: r.txt('calls booked'), dropped: r.txt('dropped'), notes: r.txt('problems') })).filter((r) => r.person && r.date)).catch(() => null);
+    S.sales = await readSheet(mcp, SALES_SHEET).then((rs) => rs.map((r) => ({ person: r.txt('your name'), date: day(r.get('date')) || day(r.stamp), dms: r.txt('new people dmed'), fu: r.txt('followed up'), rep: r.txt('replied'), calls: r.txt('calls booked'), dropped: r.txt('dropped'), notes: r.txt('problems'), edit: editOk(r.txt('edit link')) })).filter((r) => r.person && r.date)).catch(() => null);
     if (mcp === 'csv' && !eods.length) throw { code: 'csv-empty' };
     build(eods, await readSheet(mcp, SHEETS.input)); S.at = Date.now(); n.hidden = true;
     $('#sub').textContent = `Updated ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })} · tap a video for its details`;
@@ -736,6 +741,8 @@ async function load() {
 }
 
 const find = (k) => S.items.find((x) => x.k === k);
+document.addEventListener('click', (e) => { if (e.target.closest('[data-edit]')) S.editAt = Date.now(); });
+window.addEventListener('focus', () => { if (!S.editAt || Date.now() - S.editAt < 3000) return; S.editAt = 0; toast('Checking for your fix…'); setTimeout(load, 1500); });
 document.addEventListener('click', (e) => {
   const cell = e.target.closest('[data-cell]'); if (cell && !e.target.closest('[data-behind], [data-whyview]')) { weekPopup(cell.dataset.cell); return; }
   const es = e.target.closest('[data-edstep]'); if (es) { S.edDay = dayShift(edRange()[0], Number(es.dataset.edstep)); render(); return; }
