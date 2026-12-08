@@ -99,6 +99,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: 11.5px; } .chip.g { color: var(--good); border-color: currentColor; } .chip.o { color: var(--warn); border-color: currentColor; } .chip.r { color: var(--accent); border-color: currentColor; }
 .why { margin: 4px 0 0; font-size: 11.5px; color: var(--ink2); } .why b { color: var(--ink); }
 .cwt td.wb { min-width: 190px; max-width: 260px; } .cwt td.wb .why { margin: 0; } .cwt td.wb .why small { display: block; }
+.wkwhy { display: block; margin-top: 5px; width: 100%; border: 1px solid var(--accent); background: var(--bad-bg); color: var(--accent); border-radius: 6px; padding: 2px 5px; font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap; } .wkwhy b { font-size: 9px; text-transform: uppercase; opacity: .85; } .wkwhy.ok { border-color: var(--good); color: var(--good); background: var(--good-bg); }
 .whyreq { border: 1px solid var(--accent); background: var(--bad-bg); color: var(--accent); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .whyreq b { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; margin-left: 4px; opacity: .85; }
 .subw { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
@@ -327,7 +328,7 @@ try { S.pend = JSON.parse(ls.get('pend') || '{}'); } catch { S.pend = {}; }
 // One entry per video (editor + name): the editors' EOD statuses and the PM's decisions, in date order.
 function build(eods, input) {
   const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
-  const bare = []; S.eodVids = []; S.eodAll = []; S.otherAll = []; // other work (not a video edit), per client, for the small meter
+  const bare = []; S.eodVids = []; S.eodAll = []; S.otherAll = []; S.revWork = []; // other work (not a video edit), per client, for the small meter
   for (const r of eods) {
     const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue; const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
     if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
@@ -336,6 +337,9 @@ function build(eods, input) {
     // Revision 1-3 (8 Dec 2026): a revision worked on today; not a new video, so it never adds to the day's video count.
     const revs = [1, 2, 3].map((i) => ({ name: r.txt(`revision ${i}`), st: r.txt(`revision ${i} status`) })).filter((c) => c.name && !OTHER_RE.test(c.name)).map((c) => ({ name: c.name, status: /sent|fixed/i.test(c.st) ? 'Revision fixed – sent to PM' : 'Fixing a revision', rev: true }));
     if (r.src === 2 && !clients.some((c) => canon(CLIENTS, c))) continue; // the senior editor's non-client work is other work: not videos, not an error
+    // Arpon's senior EOD with only a count and no names: that number is revision work (user, 8 Dec 2026), not new videos and nothing to approve.
+    if (r.src === 2 && !named.length && !r.txt('what they did (from discord)')) { const n = Number(r.get('videos finished')) || 0; if (editor && n) S.revWork.push({ date, editor: canon(EDITORS, editor) || editor, client: clients.join(', '), n });
+      for (const c of revs) { const e = at(editor, c.name); if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status }); } continue; }
     const vids = Number(r.get('videos finished')) || named.filter((c) => !c.rev && READY_RE.test(c.status)).length; if (vids && clients.length) S.eodVids.push({ date, clients, videos: vids, editor, names: named.map((c) => `${c.name}${c.status ? ` (${c.status})` : ''}`).join(', '), did: r.txt('what they did (from discord)') });
     if (r.txt('what they did (from discord)')) continue;
     for (const c of revs) { const i = named.findIndex((x) => vKey(x.name) === vKey(c.name)); if (i >= 0) named[i] = c; else named.push(c); }
@@ -461,15 +465,16 @@ function cwHtml() {
     return { c, want, ws, total: sum(ws.filter(Boolean), (x) => x.made) }; });
   const chip = (v) => (v ? `<span class="chip ${/on track/i.test(v) ? 'g' : /slightly|waiting/i.test(v) ? 'o' : /behind/i.test(v) ? 'r' : ''}">${esc(v)}</span>` : '<span class="mut">–</span>');
   const mon = new Date(`${ym}-15T12:00:00`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
-  const missing = rows.filter(({ c, want, ws }) => { const cur = [...ws].reverse().find((x) => x && addD(x.R.mon, 2) <= T && x.R.fri >= addD(T, -7)); /* a reason is due once a week is half over, for this week or last */ return cur && want && cur.made < want && !whyFor(c, ym, cur.R.w); });
-  return `${missing.length ? `<div class="whybar" role="alert"><b>${missing.length} client${missing.length === 1 ? ' is' : 's are'} behind with no reason for the latest week.</b> Press “Why behind?” on each one: it has to be filled.</div>` : ''}<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div><span class="mpick"><button type="button" data-cm="-1" ${ym <= FIRST_MONTH ? 'disabled' : ''} aria-label="Previous month">‹</button><b>${mon}</b><button type="button" data-cm="1" ${ym >= curYm() ? 'disabled' : ''} aria-label="Next month">›</button></span></div>
-    <div class="dscroll"><table class="cwt"><thead><tr><th>Client</th>${cW(ym).map((R) => `<th>Week ${R.w}<small>${shortDay(R.mon)} – ${shortDay(R.fri)}</small></th>`).join('')}<th class="n">Month</th><th>Latest status${last ? `<small>PM EOD ${shortDay(last.date)}</small>` : ''}</th><th>Why behind<small>required when under target</small></th></tr></thead><tbody>
+  const due = (want, x) => x && want && x.made < want && addD(x.R.mon, 2) <= T;
+  const missing = rows.flatMap(({ c, want, ws }) => ws.filter((x) => due(want, x) && !whyFor(c, ym, x.R.w)).map((x) => ({ c, w: x.R.w })));
+  return `${missing.length ? `<div class="whybar" role="alert"><b>${missing.length} week${missing.length === 1 ? '' : 's'} behind with no reason</b> (${esc([...new Set(missing.map((m) => m.c))].join(', '))}). Press “Why?” in each red week: every week under target needs its own reason.</div>` : ''}<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div><span class="mpick"><button type="button" data-cm="-1" ${ym <= FIRST_MONTH ? 'disabled' : ''} aria-label="Previous month">‹</button><b>${mon}</b><button type="button" data-cm="1" ${ym >= curYm() ? 'disabled' : ''} aria-label="Next month">›</button></span></div>
+    <div class="dscroll"><table class="cwt"><thead><tr><th>Client</th>${cW(ym).map((R) => `<th>Week ${R.w}<small>${shortDay(R.mon)} – ${shortDay(R.fri)}</small></th>`).join('')}<th class="n">Month</th><th>Latest status${last ? `<small>PM EOD ${shortDay(last.date)}</small>` : ''}</th></tr></thead><tbody>
     ${rows.map(({ c, want, ws, total }) => { const cur = [...ws].reverse().find((x) => x && addD(x.R.mon, 2) <= T); const first = c.split(/\s+/)[0];
       const lag = cur && want && cur.made < want; const why = cur ? whyFor(c, ym, cur.R.w) : null;
       const key = cur ? `${c}|${ym}|${cur.R.w}|${cur.made}|${want}` : '';
       return `<tr><td class="cn">${esc(c)}<small>${want ? `${want} a week` : 'no weekly target'}</small></td>${ws.map((x, i) => (!x ? `<td class="cg future"><span class="mut">${cW(ym)[i].to < DATA_FROM ? 'before 26 Nov' : 'not yet'}</span></td>`
-        : `<td class="cg ${lv(x.made, want)} ${x.now ? 'now' : ''}" data-cell="${esc(`${c}|${x.R.from}|${x.R.to}|${x.R.w}|${x.R.mon}|${x.R.fri}`)}" tabindex="0" role="button" aria-label="${esc(`${c}, Week ${x.R.w}: see what was done`)}"><b>${x.made}</b><small> / ${want || '–'}</small>${want ? `<div class="bar"><i style="width:${Math.min(100, (x.made / want) * 100)}%"></i></div>` : ''}${(() => { const o = otherIn(c, x.R.from, x.R.to > T ? T : x.R.to); return `<div class="obar" title="${o} other work (not a video edit)"><i style="width:${o ? Math.min(100, (o / Math.max(want, o, 1)) * 100) : 0}%"></i></div>${o ? `<small class="ow">+${o} other work</small>` : ''}`; })()}</td>`)).join('')}
-        <td class="n"><b>${total}</b>${want ? `<small> / ${want * ws.length}</small>` : ''}</td><td class="st">${chip(last && last.status[c])}</td><td class="wb">${!lag ? (cur ? '<span class="mut">On target</span>' : '') : why ? `<span class="subw"><button type="button" class="whysub" data-whyview="${esc(key)}" title="See the reason">✓ Submitted</button><span class="why1" title="${esc(why.why)}">${esc(why.why)}</span></span>` : `<button type="button" class="whyreq" data-behind="${esc(key)}">Why behind? <b>Required</b></button>`}</td></tr>`; }).join('')}</tbody></table></div>
+        : `<td class="cg ${lv(x.made, want)} ${x.now ? 'now' : ''}" data-cell="${esc(`${c}|${x.R.from}|${x.R.to}|${x.R.w}|${x.R.mon}|${x.R.fri}`)}" tabindex="0" role="button" aria-label="${esc(`${c}, Week ${x.R.w}: see what was done`)}"><b>${x.made}</b><small> / ${want || '–'}</small>${want ? `<div class="bar"><i style="width:${Math.min(100, (x.made / want) * 100)}%"></i></div>` : ''}${(() => { if (!due(want, x)) return ''; const k = `${c}|${ym}|${x.R.w}|${x.made}|${want}`; const wy = whyFor(c, ym, x.R.w); return wy ? `<button type="button" class="wkwhy ok" data-whyview="${esc(k)}" title="${esc(wy.why)}">✓ Why</button>` : `<button type="button" class="wkwhy" data-behind="${esc(k)}">Why? <b>Required</b></button>`; })()}${(() => { const o = otherIn(c, x.R.from, x.R.to > T ? T : x.R.to); return `<div class="obar" title="${o} other work (not a video edit)"><i style="width:${o ? Math.min(100, (o / Math.max(want, o, 1)) * 100) : 0}%"></i></div>${o ? `<small class="ow">+${o} other work</small>` : ''}`; })()}</td>`)).join('')}
+        <td class="n"><b>${total}</b>${want ? `<small> / ${want * ws.length}</small>` : ''}</td><td class="st">${chip(last && last.status[c])}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="hint" style="margin:6px 0 0">Green: target hit (darker green: over-delivered) · Orange: half or more · Red: under half · outlined: this week · thin blue line: other work (not a video edit). Tap a week to see what was done.${S.pmeod ? '' : ' <b>Can’t open the Project Manager EOD sheet</b>, so counts come from the editors’ EODs only.'}</p>`; }
 // The reason for a client's week: written here (Client behind form), else the PM EOD's "Any client behind? Why?" that week.
 function whyFor(c, ym, w) { const m = (s) => { const x = String(s).match(/(\d{4}-\d{2})\s*W\s*(\d)/i); return x ? `${x[1]}|${x[2]}` : ''; };
@@ -509,17 +514,18 @@ function edHtml() {
   const rows = EDITORS.map((name) => { const mine = S.items.filter((x) => who(x.editor) === who(name));
     const touched = mine.filter((x) => x.ev.some((v) => inR(v.d)));
     const revs = mine.flatMap((x) => x.ev.filter((v) => v.kind === 'rev' && inR(v.d)));
-    const smma = (S.bareAll || []).filter((x) => who(x.editor) === who(name) && x.rv && inR(x.rv.at));
+    const smma = (S.bareAll || []).filter((x) => who(x.editor) === who(name) && x.rv && inR(x.rv.at)); const rw = (S.revWork || []).filter((x) => who(x.editor) === who(name) && inR(x.date));
     const eods = new Set((S.eodAll || []).filter((x) => who(x.editor) === who(name) && inR(x.date)).map((x) => x.date));
     const last = (S.eodAll || []).filter((x) => who(x.editor) === who(name)).map((x) => x.date).sort().pop() || '';
     return { name, touched, eods: eods.size, last, wait: mine.filter((x) => x.state === 'wait').length + (S.bare || []).filter((x) => who(x.editor) === who(name) && !x.rv && !x.err).length, /* EODs with only a video count wait too */ work: mine.filter((x) => x.state === 'work').length, back: mine.filter((x) => x.state === 'back').length,
-      ok: mine.filter((x) => x.done && inR(x.done.d)).length + sum(smma, (x) => x.rv.ok), rev: revs.length + sum(smma, (x) => x.rv.rev), fault: revs.filter((v) => /^editor mistake/i.test(String(v.cause || ''))).length }; });
+      ok: mine.filter((x) => x.done && inR(x.done.d)).length + sum(smma, (x) => x.rv.ok), rev: revs.length + sum(smma, (x) => x.rv.rev) + sum(rw, (x) => x.n), rw, fault: revs.filter((v) => /^editor mistake/i.test(String(v.cause || ''))).length }; });
   const z = (v, cls = '') => (v ? `<span class="${cls}">${v}</span>` : '<span class="z">0</span>');
   const body = rows.map((r) => { const open = S.edOpen === r.name;
     const list = r.touched.sort((x, y) => String(y.last).localeCompare(String(x.last))).map((x) => `<li><b>${esc(x.name)}</b> · ${esc(x.client || 'no client')} · <span style="color:${DST[x.state][1]}">${DST[x.state][0]}</span>${x.revs ? ` · ${x.revs} revision${x.revs === 1 ? '' : 's'}` : ''} · <span class="z">${nice(x.last)}</span></li>`).join('');
+    const rwl = r.rw.map((x) => `<li><b>${x.n} revision${x.n === 1 ? '' : 's'}</b> reported as a count · ${esc(x.client || 'no client')} · <span class="z">${nice(x.date)}</span></li>`).join('');
     return `<tr class="edr" data-ed="${esc(r.name)}" tabindex="0" aria-expanded="${open}"><td class="nm">${open ? '▾' : '▸'} ${esc(r.name)}</td><td>${r.eods ? '<span style="color:var(--good)">✓ Sent</span>' : '<span class="z">—</span>'}</td><td>${r.last ? nice(r.last) : '<span class="z">never</span>'}</td><td class="n">${z(r.touched.length)}</td>
       <td class="n">${z(r.ok)}</td><td class="n">${z(r.rev)}</td><td class="n">${z(r.fault, 'bad')}</td><td class="n">${z(r.wait)}</td><td class="n">${z(r.work)}</td><td class="n">${z(r.back)}</td></tr>`
-      + (open ? `<tr class="edx"><td colspan="10">${list ? `<ul>${list}</ul>` : '<span class="z">No named contents this day.</span>'}</td></tr>` : ''); }).join('');
+      + (open ? `<tr class="edx"><td colspan="10">${list + rwl ? `<ul>${list}${rwl}</ul>` : '<span class="z">No named contents this day.</span>'}</td></tr>` : ''); }).join('');
   return `<div class="edhead"><h2 style="font-size:13px;margin:0">By editor <span class="hint">· what each editor did on the day · click a name for the contents · “now” columns are live</span></h2>
     <div class="edday" role="group" aria-label="Day"><button type="button" class="edstep" data-edstep="-1" aria-label="Previous day">‹</button><b>${esc(new Date(`${a}T12:00:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</b><button type="button" class="edstep" data-edstep="1" aria-label="Next day" ${a >= today() ? 'disabled' : ''}>›</button>${a < today() ? '<button type="button" class="dpill" data-edtoday>Today</button>' : ''}</div></div>
     <div class="dscroll"><table class="dt edt"><thead><tr><th>Editor</th><th>EOD that day</th><th>Last EOD</th><th class="n">Contents worked on</th><th class="n">Approved</th><th class="n">Revisions</th><th class="n">Editor mistakes</th><th class="n">Waiting for you now</th><th class="n">Ongoing now</th><th class="n">Fixing now</th></tr></thead><tbody>${body}</tbody></table></div>`; }
@@ -601,7 +607,7 @@ async function load() {
 
 const find = (k) => S.items.find((x) => x.k === k);
 document.addEventListener('click', (e) => {
-  const cell = e.target.closest('[data-cell]'); if (cell) { weekPopup(cell.dataset.cell); return; }
+  const cell = e.target.closest('[data-cell]'); if (cell && !e.target.closest('[data-behind], [data-whyview]')) { weekPopup(cell.dataset.cell); return; }
   const es = e.target.closest('[data-edstep]'); if (es) { S.edDay = dayShift(edRange()[0], Number(es.dataset.edstep)); render(); return; }
   if (e.target.closest('[data-edtoday]')) { S.edDay = today(); render(); return; }
   const er = e.target.closest('tr[data-ed]'); if (er) { S.edOpen = S.edOpen === er.dataset.ed ? '' : er.dataset.ed; render(); return; }
