@@ -13,6 +13,8 @@
 .dstat b { display: block; font: 600 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .dstat span { font-size: 11.5px; color: var(--ink2); }
 .dstat.hot b { color: var(--warn); }
+.edt td.nm { font-weight: 600; white-space: nowrap; } .edt tr.edr { cursor: pointer; } .edt tr.edr:hover td { background: color-mix(in srgb, var(--line) 35%, transparent); } .edt .z { color: var(--muted); } .edt .bad { color: var(--accent); font-weight: 600; }
+.edt tr.edx td { background: color-mix(in srgb, var(--line) 20%, transparent); } .edx ul { margin: 0; padding-left: 18px; } .edx li { margin: 3px 0; } .edhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
 .dcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; margin-bottom: 12px; }
 .dbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .dbar input { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--bg); }
@@ -183,6 +185,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <section class="list" id="list" aria-live="polite" style="margin-top:16px"></section></div>
   <div id="detail" hidden>
     <div class="dstats" id="dstats"></div>
+    <section class="dcard" id="ded" aria-label="By editor"></section>
     <section class="dcard cw" id="dcw" aria-label="Clients by week"></section>
     <section class="dcard"><div class="dbar"><div class="dpills" id="dpills" role="group" aria-label="Show"></div>
       <label class="hint" for="dq">Search <input id="dq" type="search" placeholder="Content, editor or client"></label></div>
@@ -321,9 +324,10 @@ try { S.pend = JSON.parse(ls.get('pend') || '{}'); } catch { S.pend = {}; }
 // One entry per video (editor + name): the editors' EOD statuses and the PM's decisions, in date order.
 function build(eods, input) {
   const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
-  const bare = []; S.eodVids = [];
+  const bare = []; S.eodVids = []; S.eodAll = [];
   for (const r of eods) {
     const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue; const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
+    if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
     const named = [1, 2, 3].map((i) => ({ name: r.txt(`content ${i}`), status: r.txt(`content ${i} status`) })).filter((c) => c.name && !OTHER_RE.test(c.name));
     // Revision 1-3 (8 Dec 2026): a revision worked on today; not a new video, so it never adds to the day's video count.
     const revs = [1, 2, 3].map((i) => ({ name: r.txt(`revision ${i}`), st: r.txt(`revision ${i} status`) })).filter((c) => c.name && !OTHER_RE.test(c.name)).map((c) => ({ name: c.name, status: /sent|fixed/i.test(c.st) ? 'Revision fixed – sent to PM' : 'Fixing a revision', rev: true }));
@@ -487,7 +491,35 @@ const timeline = (x) => { let r = 0; return x.ev.map((v) => (v.o === 1 ? `<li cl
   : v.kind === 'done' ? `<li class="d"><b>Approved</b>${v.pm ? ` by ${esc(v.pm)}` : ''}<br><small>${nice(v.d)}</small></li>`
   : `<li class="r"><b>Revision ${v.round || ++r}</b>${v.cause ? ` · ${esc(String(v.cause).replace(/\s*[–(-].*/, ''))}` : ''}<br>${esc(v.note || 'No note written.')}<br><small>${nice(v.d)}${v.pm ? ` · ${esc(v.pm)}` : ''}</small></li>`)).join(''); };
 const DST = { err: ['Error, held', 'var(--accent)'], wait: ['Waiting for your review', 'var(--warn)'], work: ['Ongoing', 'var(--muted)'], back: ['Sent for revision', 'var(--accent)'], done: ['Approved', 'var(--good)'] };
+// "By editor" (user, 8 Dec 2026: "show me each editor did what in a table for the PM's review"): one row per editor for the chosen period;
+// click a row to see the contents behind the numbers. "Now" columns are the live state, the rest count what happened in the period.
+const ED_PER = [['month', 'This month'], ['last', 'Last month'], ['week', 'Last 7 days']];
+function edRange() { const t = today(); const m = t.slice(0, 7);
+  if (S.edPer === 'week') { const d = new Date(`${t}T12:00:00`); d.setDate(d.getDate() - 6); return [d.toISOString().slice(0, 10), t]; }
+  if (S.edPer === 'last') { const d = new Date(`${m}-01T12:00:00`); d.setMonth(d.getMonth() - 1); const lm = d.toISOString().slice(0, 7); return [`${lm}-01`, `${lm}-31`]; }
+  return [`${m}-01`, t]; }
+function edHtml() {
+  if (!S.at) return '<h2 style="font-size:13px">By editor</h2><p class="hint">Loading…</p>';
+  if (!ED_PER.some(([k]) => k === S.edPer)) S.edPer = 'month'; const [a, b] = edRange(); const inR = (d) => d && d >= a && d <= b;
+  const rows = EDITORS.map((name) => { const mine = S.items.filter((x) => who(x.editor) === who(name));
+    const touched = mine.filter((x) => x.ev.some((v) => inR(v.d)));
+    const revs = mine.flatMap((x) => x.ev.filter((v) => v.kind === 'rev' && inR(v.d)));
+    const smma = (S.bareAll || []).filter((x) => who(x.editor) === who(name) && x.rv && inR(x.rv.at));
+    const eods = new Set((S.eodAll || []).filter((x) => who(x.editor) === who(name) && inR(x.date)).map((x) => x.date));
+    const last = (S.eodAll || []).filter((x) => who(x.editor) === who(name)).map((x) => x.date).sort().pop() || '';
+    return { name, touched, eods: eods.size, last, wait: mine.filter((x) => x.state === 'wait').length + (S.bare || []).filter((x) => who(x.editor) === who(name) && !x.rv && !x.err).length, /* EODs with only a video count wait too */ work: mine.filter((x) => x.state === 'work').length, back: mine.filter((x) => x.state === 'back').length,
+      ok: mine.filter((x) => x.done && inR(x.done.d)).length + sum(smma, (x) => x.rv.ok), rev: revs.length + sum(smma, (x) => x.rv.rev), fault: revs.filter((v) => /^editor mistake/i.test(String(v.cause || ''))).length }; });
+  const z = (v, cls = '') => (v ? `<span class="${cls}">${v}</span>` : '<span class="z">0</span>');
+  const body = rows.map((r) => { const open = S.edOpen === r.name;
+    const list = r.touched.sort((x, y) => String(y.last).localeCompare(String(x.last))).map((x) => `<li><b>${esc(x.name)}</b> · ${esc(x.client || 'no client')} · <span style="color:${DST[x.state][1]}">${DST[x.state][0]}</span>${x.revs ? ` · ${x.revs} revision${x.revs === 1 ? '' : 's'}` : ''} · <span class="z">${nice(x.last)}</span></li>`).join('');
+    return `<tr class="edr" data-ed="${esc(r.name)}" tabindex="0" aria-expanded="${open}"><td class="nm">${open ? '▾' : '▸'} ${esc(r.name)}</td><td class="n">${z(r.eods)}</td><td>${r.last ? nice(r.last) : '<span class="z">never</span>'}</td><td class="n">${z(r.touched.length)}</td>
+      <td class="n">${z(r.ok)}</td><td class="n">${z(r.rev)}</td><td class="n">${z(r.fault, 'bad')}</td><td class="n">${z(r.wait)}</td><td class="n">${z(r.work)}</td><td class="n">${z(r.back)}</td></tr>`
+      + (open ? `<tr class="edx"><td colspan="10">${list ? `<ul>${list}</ul>` : '<span class="z">No named contents in this period.</span>'}</td></tr>` : ''); }).join('');
+  return `<div class="edhead"><h2 style="font-size:13px;margin:0">By editor <span class="hint">· ${nice(a)} – ${nice(b > today() ? today() : b)} · click a name for the contents</span></h2>
+    <div class="dpills" role="group" aria-label="Period">${ED_PER.map(([k, l]) => `<button type="button" class="dpill" data-edper="${k}" aria-pressed="${S.edPer === k}">${l}</button>`).join('')}</div></div>
+    <div class="dscroll"><table class="dt edt"><thead><tr><th>Editor</th><th class="n">EODs sent</th><th>Last EOD</th><th class="n">Contents worked on</th><th class="n">Approved</th><th class="n">Revisions</th><th class="n">Editor mistakes</th><th class="n">Waiting for you now</th><th class="n">Ongoing now</th><th class="n">Fixing now</th></tr></thead><tbody>${body}</tbody></table></div>`; }
 function drawDetail() {
+  $('#ded').innerHTML = edHtml();
   const its = S.items; const n = (f) => its.filter(f).length;
   const sets = { err: (x) => x.state === 'err', wait: (x) => x.state === 'wait', work: (x) => x.state === 'work', back: (x) => x.state === 'back', done: (x) => x.state === 'done', all: () => true }; $('#dcw').innerHTML = cwHtml();
   $('#dstats').innerHTML = [[n(sets.wait) + (S.bare || []).filter((b) => !b.rv && !b.err).length, 'Waiting for your review', 'hot'], [n(sets.work), 'Ongoing, editor still working'], [n((x) => x.state === 'back') + (S.bare || []).filter((b) => b.rv && b.rv.rev).length, 'Sent for revision, editor fixing'], [n((x) => x.thisMonth) + sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)), 'Approved this month'], [sum(its, (x) => x.revs), 'Revisions logged'], [its.length, 'Videos tracked']]
@@ -565,6 +597,8 @@ async function load() {
 const find = (k) => S.items.find((x) => x.k === k);
 document.addEventListener('click', (e) => {
   const cell = e.target.closest('[data-cell]'); if (cell) { weekPopup(cell.dataset.cell); return; }
+  const ep = e.target.closest('[data-edper]'); if (ep) { S.edPer = ep.dataset.edper; ls.set('edper', S.edPer); render(); return; }
+  const er = e.target.closest('tr[data-ed]'); if (er) { S.edOpen = S.edOpen === er.dataset.ed ? '' : er.dataset.ed; render(); return; }
   const wr = e.target.closest('[data-wkt]'); if (wr) { const k = wr.dataset.wkt; if (S.wkOpen.has(k)) S.wkOpen.delete(k); else S.wkOpen.add(k); render(); return; }
   const t = e.target.closest('button, [data-close]'); if (!t) return;
   if (t.matches('[data-close]')) { t.closest('dialog').close(); return; }
@@ -626,7 +660,7 @@ $('#pm').addEventListener('change', (e) => ls.set('pm', e.target.value));
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.wk')) { const k = d.dataset.wk; if (d.open) S.wkOpen.add(k); else S.wkOpen.delete(k); } }, true);
 document.addEventListener('keydown', (e) => { const c = e.target.closest && e.target.closest('[data-cell]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); weekPopup(c.dataset.cell); } });
 $('#dq').addEventListener('input', (e) => { S.dq = e.target.value; render(); });
-S.mode = ls.get('mode') === 'detail' ? 'detail' : 'simple';
+S.mode = ls.get('mode') === 'detail' ? 'detail' : 'simple'; S.edPer = ls.get('edper') || 'month';
 function syncNote() { const f = $('#addform'); const oth = f.other.checked; const rev = !oth && f.result.value !== 'done'; f.note.required = rev; $('#a-note-l').hidden = !rev; $('#a-causes').hidden = !rev; $('#a-by').hidden = !rev;
   $('#a-dec').hidden = oth; $('#a-name-l').textContent = oth ? 'What did they work on?' : 'Content name'; f.name.placeholder = oth ? 'e.g. Shot list for next week, thumbnails' : 'e.g. VSL B062'; f.name.setAttribute('list', oth ? '' : 'names'); }
 $('#addform').addEventListener('change', (e) => { if (e.target.name === 'result' || e.target.name === 'other') syncNote(); });
