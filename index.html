@@ -247,6 +247,7 @@ a { color: var(--ink); text-underline-offset: 3px; } .hint a { color: var(--ink2
 .wrap { max-width: 1240px; } .cwt { min-width: 0; table-layout: auto; } .cw .dscroll, #dcw .dscroll { overflow-x: visible; } .cg { min-width: 0; } .cwt td.st { min-width: 0; } .cwt td, .cwt th { padding-left: 5px; padding-right: 5px; }
 @media (max-width: 700px) { .cw .dscroll, #dcw .dscroll { overflow-x: auto; } .cwt { min-width: 640px; } }
 a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-left: 6px; font-size: 11px; padding: 2px 9px; vertical-align: 1px; }
+.big.del, .sb.del { padding-left: 11px; padding-right: 11px; } #fixd .dlg label { display: grid; gap: 4px; }
 /* ===== end dashboard look ===== */
 </style>
 </head>
@@ -293,6 +294,12 @@ a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-
   <label for="b-note" id="b-note-l">What was in the revisions (required)<textarea id="b-note" name="note" maxlength="500" rows="3" placeholder="e.g. 2 had wrong captions, 1 needed a faster hook"></textarea></label>
   <div class="chips" role="radiogroup" aria-label="Cause" id="b-causes"></div><div id="b-byw"></div>
   <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
+</form></dialog>
+<dialog id="fixd" aria-labelledby="f-t"><form class="dlg" id="fixform" autocomplete="off">
+  <h2 id="f-t" style="font-size:16px">Fix this EOD</h2><p class="hint" id="f-s"></p>
+  <div id="f-fields"></div>
+  <p class="hint" id="f-orig"></p>
+  <div class="row" style="justify-content:space-between"><span class="row"><button class="big ok" type="submit">Save fix</button><button class="big soft" type="button" data-close>Cancel</button></span><button class="big no" type="button" id="f-del">🗑 Delete</button></div>
 </form></dialog>
 <dialog id="undo" aria-labelledby="u-t"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="u-t" style="font-size:16px">Undo a decision</h2><p class="hint">Your last 15 decisions, newest first. Undo cancels it in the sheet, and the video goes back to where it was.</p></div><button class="big soft" type="button" data-close aria-label="Close">✕</button></div><ul class="ul" id="u-l"></ul></dialog>
 <dialog id="why" aria-labelledby="y-t"><form class="dlg" id="whyform" autocomplete="off">
@@ -357,6 +364,7 @@ const LINKS_FROM = '2026-12-09';
 const linkOk = (u) => { const t = String(u || '').trim(); return /^https:\/\/[^\s"'<>]+$/.test(t) ? t : ''; };
 const vidA = (u, label = '▶ Video', cls = 'big soft') => (u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener" title="Open the link the editor gave">${label}</a>` : '');
 const NOLINK = '<span class="tag late" title="The editor named this in the EOD without a link">No link</span>';
+const fixB = (kind, ref, cls = 'big soft') => `<button class="${cls}" type="button" data-fix="${kind}|${ref}">✎ Edit</button><button class="${cls} del" type="button" data-fixdel="${kind}|${ref}" title="Delete this from the EOD">🗑</button>`;
 const editA = (u, cls = 'big soft') => (u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener" data-edit title="Opens this EOD in Google Forms, already filled in. Fix it and press Submit; this page updates when you come back.">✎ Edit</a>` : '');
 const I = { ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>' };
 
@@ -416,11 +424,25 @@ try { S.behind = JSON.parse(ls.get('behindLocal') || '[]'); } catch { S.behind =
 try { S.pend = JSON.parse(ls.get('pend') || '{}'); } catch { S.pend = {}; }
 
 // One entry per video (editor + name): the editors' EOD statuses and the PM's decisions, in date order.
+// EOD fixes (user, 8 Dec 2026: "edit, approve and delete options" on every EOD): the PM edits or deletes what an editor reported.
+// Saved like every decision, as a row in Client & Editor Input named "EOD fix <key>" with the change in Other notes ("FIX {json}").
+// Keys: "bare|editor|date|client" for a count-only EOD, "item|editor|content" for a named content. Undo takes the last fix back.
+const FIX_RE = /^eod fix\s+(.+)$/i;
+const fixOf = (k) => { const a = (S.fixes || {})[k]; return a && a.length ? a[a.length - 1] : null; };
+function readFixes(input) { const out = {};
+  for (const r of input) { const m = r.txt('content name').match(FIX_RE); if (!m) continue; const k = m[1].trim();
+    if (/^undo/i.test(r.txt('result'))) { if (out[k]) out[k].pop(); continue; }
+    let o = null; try { o = JSON.parse(r.txt('other notes').replace(/^FIX\s*/i, '')); } catch { o = null; } if (o) (out[k] = out[k] || []).push(o); }
+  return out; }
 function build(eods, input) {
+  S.fixes = readFixes(input);
   const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
   const bare = []; S.eodVids = []; S.eodAll = []; S.linkMiss = []; S.otherAll = []; S.revWork = []; // other work (not a video edit), per client, for the small meter
-  for (const r of eods) {
-    const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue; const edit = editOk(r.txt('edit link')); const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
+  for (const r0 of eods) { let r = r0;
+    const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue;
+    const fk = `bare|${who(editor)}|${date}|${vKey(r0.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean).join(', '))}`; const bfx = fixOf(fk);
+    if (bfx && bfx.del) continue;
+    if (bfx) r = { ...r0, get: (q) => (q === 'videos finished' && bfx.v != null ? bfx.v : r0.get(q)), txt: (q) => (q === 'clients you worked on' && bfx.c ? bfx.c : r0.txt(q)) }; const edit = editOk(r.txt('edit link')); const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
     if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
     for (const i of [1, 2, 3]) { const nm = r.txt(`content ${i}`); if (nm && OTHER_RE.test(nm) && clients.length === 1) S.otherAll.push({ date, client: clients[0], editor, name: nm }); }
     const named = [1, 2, 3].map((i) => ({ name: r.txt(`content ${i}`), status: r.txt(`content ${i} status`), link: linkOk(r.txt(`content ${i} link`)) })).filter((c) => c.name && !OTHER_RE.test(c.name));
@@ -436,16 +458,17 @@ function build(eods, input) {
     const vids = Number(r.get('videos finished')) || named.filter((c) => !c.rev && READY_RE.test(c.status)).length; if (vids && clients.length) S.eodVids.push({ date, clients, videos: vids, editor, names: named.map((c) => `${c.name}${c.status ? ` (${c.status})` : ''}`).join(', '), did: r.txt('what they did (from discord)') });
     if (r.txt('what they did (from discord)')) continue;
     for (const c of revs) { const i = named.findIndex((x) => vKey(x.name) === vKey(c.name)); if (i >= 0) named[i] = c; else named.push(c); }
-    if (!named.some((c) => !c.rev)) { const v = Number(r.get('videos finished')) || 0; if (editor && v) bare.push({ date, editor, client: clients.join(', '), videos: v, smma: r.src === 1, edit, folder, nolink: r.src === 1 && !folder && date >= LINKS_FROM }); if (!named.length) continue; }
-    for (const c of named) {
-      const e = at(editor, c.name); if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on', edit, link: c.link, nolink: !c.link && date >= LINKS_FROM }); }
+    if (!named.some((c) => !c.rev)) { const v = Number(r.get('videos finished')) || 0; if (editor && v) bare.push({ date, editor, client: clients.join(', '), videos: v, smma: r.src === 1, edit, fk, fixed: !!bfx, folder, nolink: r.src === 1 && !folder && date >= LINKS_FROM }); if (!named.length) continue; }
+    for (const c0 of named) { const ik = `item|${who(editor)}|${vKey(c0.name)}`; const ifx = fixOf(ik); if (ifx && ifx.del) continue; const c = ifx && ifx.n ? { ...c0, name: ifx.n } : c0;
+      const e = at(editor, c.name); e.fk = e.fk || ik; if (ifx) { e.fixed = true; if (ifx.c) e.fixC = ifx.c; } if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on', edit, link: c.link, nolink: !c.link && date >= LINKS_FROM }); }
   }
   const seen = new Set(); const batches = [];
   S.pmRows = input.map((r) => ({ editor: r.txt('editor'), name: r.txt('content name'), result: r.txt('result'), date: day(r.get('date')) || day(r.stamp) }));
   for (const r of input) { if ((day(r.get('date')) || day(r.stamp)) < DATA_FROM) continue;
     const editor = r.txt('editor'); const name = r.txt('content name');
+    if (FIX_RE.test(name)) continue;
     if (editor && name && OTHER_RE.test(name) && !/^undo/i.test(r.txt('result')) && r.txt('client')) S.otherAll.push({ date: day(r.get('date')) || day(r.stamp), client: r.txt('client'), editor, name });
-    if (!editor || !name || OTHER_RE.test(name)) continue;
+    if (!editor || !name || OTHER_RE.test(name) || FIX_RE.test(name)) continue;
     if (/^undo/i.test(r.txt('result'))) { const bu = name.match(BATCH_RE);
       if (bu) { const i = batches.map((x, j) => (who(x.editor) === who(editor) && x.date === bu[1] ? j : -1)).filter((j) => j >= 0).pop(); if (i != null) batches.splice(i, 1); continue; }
       const e = m[`${who(editor)}|${vKey(name)}`]; if (e) { const i = e.ev.map((v, j) => (v.o === 2 ? j : -1)).filter((j) => j >= 0).pop(); if (i != null) { seen.delete(e.ev[i].sig); e.ev.splice(i, 1); } } continue; }
@@ -457,7 +480,7 @@ function build(eods, input) {
     e.ev.push({ sig, d: date, o: 2, kind: done ? 'done' : 'rev', note, cause: r.txt('cause'), pm: r.txt('project manager'), round: parseInt(r.txt('revision number'), 10) || null });
   }
   const month = today().slice(0, 8);
-  const errOf = (e) => { const cs = [...e.clients]; if (STATUS_NAME_RE.test(e.name.trim()) || e.name.trim().length < 2) return `"${e.name}" is a status, not a video name`;
+  const errOf = (e) => { const cs = e.fixC ? [e.fixC] : [...e.clients]; if (STATUS_NAME_RE.test(e.name.trim()) || e.name.trim().length < 2) return `"${e.name}" is a status, not a video name`;
     if (!canon(EDITORS, e.editor)) return `Unknown editor "${e.editor}"`; if (cs.length && !cs.some((c) => canon(CLIENTS, c))) return `Unknown client "${cs[0]}"`; return ''; };
   S.items = Object.values(m).map((e) => {
     e.ev.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.o - b.o);
@@ -465,7 +488,7 @@ function build(eods, input) {
     const state = done ? 'done' : last.kind === 'rev' ? 'back' : lastEd && !READY_RE.test(lastEd.status) ? 'work' : 'wait'; // "Sent to PM for review" waits for the PM; "Still working" is ongoing
     const lastPm = [...e.ev].reverse().find((x) => x.o === 2);
     const err = done || S.errOk.has(e.k) ? '' : errOf(e);
-    return { ...e, client: [...e.clients].find((c) => canon(CLIENTS, c)) || [...e.clients][0] || '', revs, last: last.d || '', lastEd, lastPm, done, edit: [...e.ev].reverse().map((v) => v.edit).find(Boolean) || '', link: [...e.ev].reverse().map((v) => v.link).find(Boolean) || '', nolink: !!(lastEd && lastEd.nolink), state: err ? 'err' : state, err, thisMonth: !!(done && done.d >= `${month}01`) };
+    return { ...e, client: e.fixC || [...e.clients].find((c) => canon(CLIENTS, c)) || [...e.clients][0] || '', revs, last: last.d || '', lastEd, lastPm, done, edit: [...e.ev].reverse().map((v) => v.edit).find(Boolean) || '', link: [...e.ev].reverse().map((v) => v.link).find(Boolean) || '', nolink: !!(lastEd && lastEd.nolink), state: err ? 'err' : state, err, thisMonth: !!(done && done.d >= `${month}01`) };
   });
   for (const b of bare) { const hit = batches.filter((x) => who(x.editor) === who(b.editor) && x.date === b.date && (!x.client || String(b.client).toLowerCase().includes(x.client.toLowerCase()))).pop(); if (hit) b.rv = hit; }
   for (const b of bare) { b.k = `bare|${who(b.editor)}|${b.date}|${vKey(b.client)}`; b.err = b.rv || S.errOk.has(b.k) ? '' : !canon(EDITORS, b.editor) ? `Unknown editor "${b.editor}"` : !String(b.client).split(/\s*,\s*/).some((c) => canon(CLIENTS, c)) ? `Unknown client "${b.client || 'none'}"` : ''; }
@@ -481,11 +504,11 @@ function card(x) {
   const isOpen = S.open === x.k; const waited = daysAgo(x.lastEd ? x.lastEd.d : x.last); const sent = S.pend[x.k];
   const tag = x.state === 'done' ? `<span class="tag ok">Approved ${nice(x.done.d)}</span>` : x.state === 'back' ? '<span class="tag late">Sent for revision</span>'
     : sent ? '<span class="tag ok">Saved · updating</span>' : x.state === 'wait' ? `<span class="tag ${waited >= 3 ? 'late' : 'wait'}">${waited === 0 ? 'Sent today' : `Waiting ${waited} day${waited === 1 ? '' : 's'}`}</span>` : '';
-  const lnk = x.nolink ? NOLINK : ''; const dots = x.revs ? `<span class="dots" title="${x.revs} revision${x.revs === 1 ? '' : 's'}">${'<i></i>'.repeat(Math.min(x.revs, 6))}</span>` : '';
+  const lnk = (x.nolink ? NOLINK : '') + (x.fixed ? '<span class="tag ok" title="The PM fixed what the editor reported">Fixed by PM</span>' : ''); const dots = x.revs ? `<span class="dots" title="${x.revs} revision${x.revs === 1 ? '' : 's'}">${'<i></i>'.repeat(Math.min(x.revs, 6))}</span>` : '';
   if (x.state === 'err') return `<article class="card"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
     <div class="info" style="cursor:default"><h3>${esc(x.name)}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''} · ${nice(x.last)}<span class="tag late">Error</span></p><p class="errbox">${esc(x.err)}</p></div>
     <div class="acts"><button class="big ok" type="button" data-fix="${esc(x.k)}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(x.k)}">It’s fine</button></div></article>`;
-  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button>${vidA(x.link)}${editA(x.edit)}</div>`;
+  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button>${vidA(x.link)}${fixB('item', esc(x.k))}</div>`;
   let panel = '';
   if (isOpen && S.panel === 'rev') panel = `<form class="panel" data-revk="${esc(x.k)}" autocomplete="off"><label for="rn-${esc(x.k)}" class="hint">What needs fixing? This becomes revision ${x.revs + 1}.</label>
       <textarea id="rn-${esc(x.k)}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
@@ -511,9 +534,9 @@ function draw() {
   const shown = S.showAll ? list : list.slice(0, 12);
   const bareShown = S.view === 'wait' ? bareWait : S.view === 'back' ? bareBack : S.view === 'err' ? bareErr : [];
   const bareCards = bareShown.length ? bareShown.map((b) => [b, S.bare.indexOf(b)]).map(([b, i]) => `<article class="card"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span>
-      <div class="info" style="cursor:default"><h3>${b.videos} video${b.videos === 1 ? '' : 's'} reported</h3><p>${esc(b.editor)}${b.client ? ` · ${esc(short(b.client))}` : ''} · ${nice(b.date)}${b.err ? '<span class="tag late">Error</span>' : b.rv ? `<span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? `<span class="tag late">${b.rv.rev} sent for revision</span>` : ''}` : `<span class="tag wait">${b.smma ? 'SMMA · not reviewed' : 'No video names'}</span>`}${b.nolink ? NOLINK : ''}</p>
+      <div class="info" style="cursor:default"><h3>${b.videos} video${b.videos === 1 ? '' : 's'} reported</h3><p>${esc(b.editor)}${b.client ? ` · ${esc(short(b.client))}` : ''} · ${nice(b.date)}${b.err ? '<span class="tag late">Error</span>' : b.rv ? `<span class="tag ok">${b.rv.ok} approved</span>${b.rv.rev ? `<span class="tag late">${b.rv.rev} sent for revision</span>` : ''}` : `<span class="tag wait">${b.smma ? 'SMMA · not reviewed' : 'No video names'}</span>`}${b.nolink ? NOLINK : ''}${b.fixed ? '<span class="tag ok" title="The PM fixed what the editor reported">Fixed by PM</span>' : ''}</p>
       ${b.err ? `<p class="errbox">${esc(b.err)}</p>` : ''}</div>
-      <div class="acts">${b.err ? `<button class="big ok" type="button" data-bare="${i}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(b.k)}">It’s fine</button>` : `${!b.rv ? `<button class="big ok" type="button" data-bareok="${i}">${I.ok}Approve all</button>` : ''}<button class="big soft" type="button" data-bare="${i}">${b.rv ? 'Change' : 'Count'}</button>`}${vidA(b.folder, '📁 Folder')}${editA(b.edit)}</div></article>`).join('') : '';
+      <div class="acts">${b.err ? `<button class="big ok" type="button" data-bare="${i}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(b.k)}">It’s fine</button>${fixB('bare', i)}` : `${!b.rv ? `<button class="big ok" type="button" data-bareok="${i}">${I.ok}Approve all</button>` : ''}<button class="big soft" type="button" data-bare="${i}">${b.rv ? 'Change' : 'Count'}</button>`}${vidA(b.folder, '📁 Folder')}${b.err ? '' : fixB('bare', i)}</div></article>`).join('') : '';
   if (S.view === 'done' && S.at) { const wk = byWeek(its);
     $('#list').innerHTML = wk.map(({ w, its: wi, batches }) => { const n = wi.length + sum(batches, (b) => b.rv.ok);
       return `<details class="wk" data-wk="${w.i}" ${S.wkOpen.has(w.i) ? 'open' : ''}><summary><span><b style="color:var(--ink)">${w.label}</b> · ${w.range}</span><b>${n} approved</b></summary><div class="list">${wi.map(card).join('')}${batches.map((b) => `<article class="card"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span><div class="info" style="cursor:default"><h3>${b.rv.ok} video${b.rv.ok === 1 ? '' : 's'} approved (by count)</h3><p>${esc(b.editor)} · ${esc(short(b.client))} · EOD ${nice(b.date)}</p></div></article>`).join('') || '<p class="hint" style="padding:4px 6px">Nothing approved this week.</p>'}</div></details>`; }).join('');
@@ -686,7 +709,7 @@ function drawDetail() {
     const ed = x.lastEd ? `${esc(x.lastEd.status)} <span style="color:var(--muted)">· ${nice(x.lastEd.d)}</span>` : '–';
     const pm = x.done ? `<span class="tag ok">Approved ${nice(x.done.d)}</span>` : x.lastPm ? `<span class="tag late">Rev ${x.revs} · ${nice(x.lastPm.d)}</span>` : '<span style="color:var(--muted)">None yet</span>';
     const acts = x.done ? `<button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>`
-      : `${S.pend[x.k] ? '<span class="tag ok">Saved · updating</span> ' : ''}<button class="sb ok" type="button" data-ok="${esc(x.k)}">Approve</button><button class="sb no" type="button" data-drev="${esc(x.k)}">Revision</button><button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>${vidA(x.link, '▶ Video', 'sb soft')}${editA(x.edit, 'sb soft')}`;
+      : `${S.pend[x.k] ? '<span class="tag ok">Saved · updating</span> ' : ''}<button class="sb ok" type="button" data-ok="${esc(x.k)}">Approve</button><button class="sb no" type="button" data-drev="${esc(x.k)}">Revision</button><button class="sb soft" type="button" data-hist="${esc(x.k)}">History</button>${vidA(x.link, '▶ Video', 'sb soft')}${fixB('item', esc(x.k), 'sb soft')}`;
     const form = S.dopen === x.k ? `<tr class="rf"><td colspan="9"><form data-revk="${esc(x.k)}" autocomplete="off"><label class="wide" for="dn-${esc(x.k)}">What was in revision ${x.revs + 1} (required)<input id="dn-${esc(x.k)}" name="note" maxlength="500" required placeholder="Short and specific, the editor sees this"></label>
         <label for="dc-${esc(x.k)}">Cause<select id="dc-${esc(x.k)}" name="cause">${CAUSES.map(([c]) => `<option>${c}</option>`).join('')}</select></label><label for="db-${esc(x.k)}">Found by<select id="db-${esc(x.k)}" name="by">${BYS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><button class="sb no" type="submit">Send for revision</button><button class="sb soft" type="button" data-dcancel>Cancel</button></form></td></tr>` : '';
     return `<tr class="${x.state === 'wait' ? 'rw' : ''}"><td class="nm">${esc(x.name)}<br><span style="font-size:11px;font-weight:500;color:${col}">${lab}</span>${x.nolink ? NOLINK : ''}</td><td>${esc(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${ed}</td><td>${pm}</td><td class="n">${x.revs}</td><td class="n">${waited == null ? '–' : `${waited}d`}</td><td>${nice(x.last)}</td><td class="ac">${acts}</td></tr>${form}`; };
@@ -698,7 +721,7 @@ function drawDetail() {
     || `<tr><td colspan="9" style="color:var(--muted)">${S.at ? (f === 'wait' ? 'Nothing is waiting for your review.' : 'Nothing here.') : 'Loading…'}</td></tr>`;
   const bareOpen = (S.bare || []).map((b, i) => [b, i]).filter(([b]) => !b.err && !b.rv);
   $('#dbareCard').hidden = !bareOpen.length;
-  $('#dbare').innerHTML = bareOpen.map(([b, i]) => `<tr><td>${nice(b.date)}</td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td class="n">${b.videos}</td><td class="n">${b.rv ? b.rv.ok : '–'}</td><td class="n">${b.rv ? b.rv.rev : '–'}</td><td class="ac"><button class="sb soft" type="button" data-bare="${i}">Count</button><button class="sb ok" type="button" data-bareok="${i}" title="Approve all ${b.videos}">Approve</button>${vidA(b.folder, '📁 Folder', 'sb soft')}${editA(b.edit, 'sb soft')}</td></tr>`).join('');
+  $('#dbare').innerHTML = bareOpen.map(([b, i]) => `<tr><td>${nice(b.date)}</td><td>${esc(b.editor)}</td><td>${esc(b.client || '–')}</td><td class="n">${b.videos}</td><td class="n">${b.rv ? b.rv.ok : '–'}</td><td class="n">${b.rv ? b.rv.rev : '–'}</td><td class="ac"><button class="sb soft" type="button" data-bare="${i}">Count</button><button class="sb ok" type="button" data-bareok="${i}" title="Approve all ${b.videos}">Approve</button>${vidA(b.folder, '📁 Folder', 'sb soft')}${fixB('bare', i, 'sb soft')}</td></tr>`).join('');
 }
 const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
@@ -714,8 +737,8 @@ function formLink({ editor, client, name, result, round, note, cause, other, by 
 const UNDO_MAX = 15;
 let UNDOS = []; try { UNDOS = JSON.parse(ls.get('undos') || '[]'); } catch { UNDOS = []; }
 function undoKeep(url) { const q = new URL(url).searchParams; const g = (k) => q.get(`entry.${F[k]}`) || ''; const res = g('result'); if (/^undo/i.test(res)) return;
-  const other = g('other'); const label = /^approved/i.test(res) ? 'Approved' : `Revision ${g('round') || ''}`.trim();
-  UNDOS.push({ at: Date.now(), day: today(), editor: g('editor'), client: g('client'), name: g('name'), label: other ? other.replace(/\s*·\s*of .*/, '') : label });
+  const other = g('other'); const label = /^eod fix/i.test(g('name')) ? (/"del"/.test(g('other')) ? 'Deleted' : 'Edited') : /^approved/i.test(res) ? 'Approved' : `Revision ${g('round') || ''}`.trim();
+  UNDOS.push({ at: Date.now(), day: today(), editor: g('editor'), client: g('client'), name: g('name'), label: other && !/^FIX /.test(other) ? other.replace(/\s*·\s*of .*/, '') : label });
   UNDOS = UNDOS.slice(-UNDO_MAX); ls.set('undos', JSON.stringify(UNDOS)); undoDraw(); }
 const submitted = (u) => (S.pmRows || []).some((r) => who(r.editor) === who(u.editor) && vKey(r.name) === vKey(u.name) && r.date >= u.day && !/^undo/i.test(r.result));
 function undoDraw() { const b = $('#undobtn'); b.hidden = !UNDOS.length; $('#undo-n').textContent = UNDOS.length || '';
@@ -769,6 +792,17 @@ document.addEventListener('click', (e) => {
     $('#wv-edit').dataset.behind = t.dataset.whyview; $('#whyv').showModal(); return; }
   if (t.dataset.behind) { if ($('#whyv').open) $('#whyv').close(); const [c, ym, w, made, want] = t.dataset.behind.split('|'); S.whyKey = { c, ym, w };
     $('#y-t').textContent = `Why is ${c} behind?`; $('#y-s').textContent = `Week ${w} · ${made} of ${want} videos done so far`; const f = $('#whyform'); f.reset(); const old = whyFor(c, ym, Number(w)); if (old) f.why.value = old.why; $('#why').showModal(); f.why.focus(); return; }
+  if (t.dataset.fix || t.dataset.fixdel) { const [kind, ref] = (t.dataset.fix || t.dataset.fixdel).split('|'); const x = kind === 'bare' ? S.bare[Number(ref)] : find(t.dataset.fix ? t.dataset.fix.slice(5) : t.dataset.fixdel.slice(5));
+    if (!x) return; S.fixT = { kind, x }; const f = $('#fixform'); const opts = (cur) => [...new Set([cur, ...CLIENTS].filter(Boolean))].map((c) => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    $('#f-t').textContent = kind === 'bare' ? 'Fix this EOD' : 'Fix this content'; $('#f-s').textContent = `${x.editor} · ${kind === 'bare' ? nice(x.date) : x.name}`;
+    $('#f-fields').innerHTML = kind === 'bare'
+      ? `<label for="f-v">Videos finished<input id="f-v" name="v" type="number" min="0" step="1" value="${x.videos}" inputmode="numeric" required></label><label for="f-c">Client<select id="f-c" name="c">${opts(String(x.client).split(/\s*,\s*/)[0])}</select></label>`
+      : `<label for="f-n">Content name<input id="f-n" name="n" maxlength="120" value="${esc(x.name)}" required></label><label for="f-c">Client<select id="f-c" name="c">${opts(x.client)}</select></label>`;
+    $('#f-orig').innerHTML = x.edit ? `Or change the editor’s own answers: ${editA(x.edit, 'sb soft')}` : '';
+    $('#f-del').textContent = t.dataset.fixdel ? '🗑 Yes, delete it' : '🗑 Delete';
+    $('#fixd').showModal(); if (t.dataset.fixdel) $('#f-del').focus(); return; }
+  if (t.id === 'f-del') { const z = S.fixT; if (!z) return; if (!t.dataset.sure && !/Yes/.test(t.textContent)) { t.textContent = '🗑 Yes, delete it'; t.dataset.sure = '1'; return; }
+    delete t.dataset.sure; saveFix(z, { del: 1 }); $('#fixd').close(); return; }
   if (t.dataset.bareok != null) { const b = S.bare[Number(t.dataset.bareok)]; if (!b) return; const client = String(b.client).split(/\s*,\s*/)[0];
     go(formLink({ editor: b.editor, client, name: `Batch ${b.date} · ${b.videos} videos`, result: 'done', other: `Approved ${b.videos} · Sent for revision 0 · of ${b.videos} videos` }), null, `Approved all ${b.videos} videos. A tab opened to confirm it (you can close it).`);
     b.rv = { editor: b.editor, client, date: b.date, ok: b.videos, rev: 0, at: today() }; render(); return; }
@@ -797,8 +831,12 @@ document.addEventListener('click', (e) => {
     f.ok.max = b.videos; f.rev.max = b.videos; if (b.rv) { f.ok.value = b.rv.ok; f.rev.value = b.rv.rev; } syncBatch(); $('#batch').showModal(); f.ok.select(); return; }
   if (t.id === 'addbtn' || t.id === 'addtop') { S.fixing = null; const f = $('#addform'); f.reset(); syncNote(); $('#add').showModal(); f.name.focus(); return; }
 });
+function saveFix(z, o) { const x = z.x; const k = z.kind === 'bare' ? x.fk : x.fk || `item|${who(x.editor)}|${vKey(x.name)}`; if (!k) return;
+  const client = canon(CLIENTS, o.c || String(x.client).split(/\s*,\s*/)[0]) || '';
+  go(formLink({ editor: x.editor, client, name: `EOD fix ${k}`, result: 'done', other: `FIX ${JSON.stringify(o)}` }), null, o.del ? 'Deleted. A tab opened to confirm it (you can close it). Undo can bring it back.' : 'Fixed. A tab opened to confirm it (you can close it). This list updates in a few seconds.'); }
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
+  if (f.id === 'fixform') { const z = S.fixT; if (!z) return; const o = z.kind === 'bare' ? { v: Math.max(0, Math.round(Number(f.v.value) || 0)), c: f.c.value } : { n: f.n.value.trim(), c: f.c.value }; if (z.kind === 'item' && !o.n) return; saveFix(z, o); $('#fixd').close(); return; }
   if (f.dataset.revk) { const x = find(f.dataset.revk); const note = f.note.value.trim(); if (!x || !note) return;
     go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'revision', round: x.revs + 1, note, cause: f.cause.value, by: f.by ? f.by.value : '' }), x.k); S.open = null; S.dopen = null; render(); return; }
   if (f.id === 'whyform') { const k = S.whyKey; const why = f.why.value.trim(); if (!k) return; if (why.length < 10) { f.why.focus(); toast('Write a real reason (at least a few words).'); return; }
