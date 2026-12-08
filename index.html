@@ -541,6 +541,7 @@ const S_NONE = /^(none|n\/?a|nobody|no one|nothing|no|-+|0)\.?$/i;
 const sHandle = (line) => { const t = String(line).trim().replace(/^[-•*·]+\s*|^\d+[.)]\s+/, ''); const m = t.match(/(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,30})/i) || t.match(/@([A-Za-z0-9_]{1,30})/);
   const h = m ? m[1] : t.split(/\s+[-–—:|]\s+|\s*[,(]\s*/)[0].trim(); return { key: h.toLowerCase().replace(/[^a-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim(), label: m ? `@${m[1]}` : h, line: t }; };
 const sLines = (txt) => String(txt || '').split(/\r?\n|;/).map((x) => x.trim()).filter((x) => x && !S_NONE.test(x)).map(sHandle).filter((h) => h.key);
+const sShort = (t) => String(t).replace(/https?:\/\/(?:www\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]+)\S*/gi, '@$1');
 const SBOX = [['dms', 'New DMs'], ['fu', 'Follow-ups'], ['rep', 'Replies'], ['calls', 'Calls booked'], ['dropped', 'Dropped']];
 const sWho = (p) => String(p || '').trim().toLowerCase();
 function sTasks(rows) { const m = new Map();
@@ -570,7 +571,7 @@ function salesHtml() {
     const todo = t.calls.length + t.follow.length + t.drop.length; const open = S.slOpen === p;
     const row = `<tr class="edr" data-sl="${esc(p)}" tabindex="0" aria-expanded="${open}"><td class="nm">${open ? '▾' : '▸'} ${esc(p)}</td><td>${eod}</td>${SBOX.map(([f]) => `<td class="n">${z(n[f])}</td>`).join('')}<td class="n">${todo ? `<b>${todo}</b>` : '<span class="z">0</span>'}</td><td class="n">${missed.length ? `<span class="bad" title="${esc(missed.map(nice).join(', '))}">${missed.length}</span>` : '<span class="z">0</span>'}</td></tr>`;
     if (!open) return row;
-    const names = that.length ? SBOX.map(([f, l]) => { const ls = that.flatMap((r) => sLines(r[f])); return ls.length ? `<li><b>${l}:</b> ${ls.map((h) => esc(h.line)).join(', ')}</li>` : ''; }).join('') : '';
+    const names = that.length ? SBOX.map(([f, l]) => { const ls = that.flatMap((r) => sLines(r[f])); return ls.length ? `<li><b>${l}:</b> ${ls.map((h) => esc(sShort(h.line))).join(', ')}</li>` : ''; }).join('') : '';
     const li = (xs, f) => xs.map(f).join('');
     const tasks = li(t.calls, (x) => `<li>📞 Call with <b>${esc(x.label)}</b> ${esc(x.callLine.replace(/^@?\S+\s*[-–—:]?\s*/, '')) || ''} <span class="z">· booked ${nice(x.call)}</span></li>`)
       + li(t.follow, (x) => `<li>🔁 Follow up <b>${esc(x.label)}</b> <span class="z">· last touched ${nice(x.last)} (${daysAgo(x.last)} days)</span></li>`)
