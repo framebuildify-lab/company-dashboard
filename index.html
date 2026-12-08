@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Framebuildify PM Review</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@600;700;800&display=swap">
 <style>
 /* Detailed view: the full table with every column, filters and search. */
 .dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -174,6 +174,76 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-size: 13px; max-width: calc(100vw - 32px); z-index: 5; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
 @media (max-width: 560px) { .card { grid-template-columns: auto minmax(0, 1fr); } .acts { grid-column: 1 / -1; } .acts .big { flex: 1; justify-content: center; } .tile b { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .icon.spin svg { animation: none; } }
+
+/* ===== Dashboard look (user, 8 Dec 2026: "change the design of PM Review like my dashboard"). Same layer as the CEO dashboard's
+   premium layer: white paper, near-black ink, warm greys, one vermilion #ff4a1c; warm black at night;
+   Sofia Sans Condensed for titles and figures, Instrument Sans for text. Remove this block to go back to the old look. ===== */
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --panel: #f2f1ee; --ink: #121212; --ink2: #4b4a47; --muted: #8b8984; --line: #e7e5e0;
+  --accent: #ff4a1c; --good: #11815a; --warn: #e07a14; --track: #ecebe7;
+  --good-bg: color-mix(in srgb, var(--good) 10%, var(--surface)); --warn-bg: color-mix(in srgb, var(--warn) 11%, var(--surface)); --bad-bg: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --display: "Sofia Sans Condensed", "Arial Narrow", system-ui, sans-serif; --body: "Instrument Sans", Inter, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f0d0c; --surface: #171513; --panel: #201d1a; --ink: #f6f4f1; --ink2: #c9c4bd; --muted: #8e8880; --line: #2a2723;
+  --accent: #ff6236; --good: #3fc58f; --warn: #f39a42; --track: #2a2723; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f0d0c; --surface: #171513; --panel: #201d1a; --ink: #f6f4f1; --ink2: #c9c4bd; --muted: #8e8880; --line: #2a2723;
+  --accent: #ff6236; --good: #3fc58f; --warn: #f39a42; --track: #2a2723; color-scheme: dark; }
+body { background: var(--bg); font: 13.5px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+.wrap { padding-block: 30px 80px; gap: 18px; } .wrap.wide { max-width: 1240px; }
+h1, h2, h3 { letter-spacing: -0.005em; }
+.top h1 { font: 700 30px/1.05 var(--display); letter-spacing: -0.01em; }
+.top p { font-size: 13px; margin-top: 4px; }
+h2, .cwh h2, .edhead h2, #sales h2, #ded h2, .dcard > h2 { font: 600 14px/1.3 var(--body) !important; }
+.hint, .cwh div span { color: var(--muted); }
+/* Buttons: pills; the one main action in vermilion */
+.big { border-radius: 999px; padding: 8px 16px; font-weight: 600; }
+.big.soft { background: var(--surface); border: 1px solid var(--line); color: var(--ink); } .big.soft:hover { border-color: var(--ink2); }
+.me .big.ok { background: var(--accent); color: #fff; }
+.big.ok:hover, .sb.ok:hover { filter: brightness(1.06); }
+.big.no { background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--accent); }
+.sb { border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+.sb.soft { background: var(--surface); border: 1px solid var(--line); } .sb.no { background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.icon { width: 34px; height: 34px; border-color: var(--line); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.me select, .mpick, .edday { border-color: var(--line); background: var(--surface); }
+.more { color: var(--muted); font-size: 12.5px; }
+/* Surfaces: flat 14px cards, hairline borders */
+.card, .tile, .cw, .dcard, .dstat, details.wk, .empty, .notice { border-radius: 14px; border-color: var(--line); box-shadow: none; }
+.card { padding: 16px 18px; } .cw, .dcard { padding: 18px 20px !important; margin-bottom: 0; } #dcw { padding: 18px 20px; }
+.dstats { gap: 12px; margin-bottom: 0; } .dstat { padding: 14px 16px; }
+.dstat b, .tile b { font: 700 28px/1.05 var(--display); letter-spacing: -0.01em; }
+.dstat span, .tile span { font-size: 12px; color: var(--muted); }
+.tiles { gap: 12px; } .tile { padding: 14px 16px; }
+.tile b, .tile.i b, .tile.a b, .tile.w b { color: var(--ink); } .tile.s b, .tile.e b, .dstat.hot b { color: var(--accent); } .tile.e.z b { color: var(--muted); }
+.tile[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.av { font-family: var(--display); font-size: 17px; }
+.info h3 { font: 600 15px/1.3 var(--body); }
+.notice { border-left-width: 1px; border-left-color: var(--line); box-shadow: inset 3px 0 0 var(--warn); }
+.whybar { border-radius: 12px; background: var(--bad-bg); }
+dialog { border-radius: 16px; border-color: var(--line); padding: 18px 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .22); }
+dialog h2 { font: 700 22px/1.1 var(--display) !important; }
+.toast { border-radius: 999px; padding: 10px 18px; }
+/* Pills, chips, tabs */
+.dpills { background: var(--panel); border-radius: 999px; padding: 3px; gap: 2px; display: inline-flex; }
+.dpill { border: 0; background: none; padding: 5px 13px; font-weight: 500; color: var(--ink2); }
+.dpill[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); } .dpill[aria-pressed="true"] b { color: var(--ink); }
+.chips span { padding: 6px 14px; border-color: var(--line); background: var(--surface); }
+.chip { border-color: var(--line); font-size: 11px; }
+.tag { font-size: 11px; font-weight: 600; }
+/* Inputs */
+.panel textarea, .dlg select, .dlg input, .dlg textarea, .dbar input, .dt tr.rf input, .dt tr.rf select { border-radius: 9px; border-color: var(--line); background: var(--surface); }
+.panel textarea:focus, .dlg select:focus, .dlg input:focus, .dlg textarea:focus, .dbar input:focus { outline: none; border-color: var(--ink2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 8%, transparent); }
+/* Tables: quiet headers, more air */
+.dt { font-size: 13px; } .dt th { font-size: 12px; font-weight: 500; color: var(--muted); padding: 4px 12px 8px; } .dt td { padding: 10px 12px; }
+.cwt th { font-weight: 500; color: var(--muted); } .cwt th:first-child, .cwt td.cn { color: var(--ink); }
+.cg { border-radius: 8px; } .cg b { font: 700 17px var(--display); } .cg .bar { height: 5px; border-radius: 3px; background: var(--track); }
+.edt tr.edx td, .dt tr.rf td, .dt tr.wkr td { background: var(--panel); }
+@media (prefers-reduced-motion: no-preference) { .card, .tile, .big, .sb, .dpill { transition: border-color .15s, background-color .15s, box-shadow .15s; } }
+a { color: var(--ink); text-underline-offset: 3px; } .hint a { color: var(--ink2); }
+#detail:not([hidden]) { display: grid; gap: 16px; min-width: 0; }
+.wrap { grid-template-columns: minmax(0, 1fr); } #simple, #detail { min-width: 0; } .top { flex-wrap: wrap; }
+/* ===== end dashboard look ===== */
 </style>
 </head>
 <body>
