@@ -434,6 +434,18 @@ function readFixes(input) { const out = {};
     if (/^undo/i.test(r.txt('result'))) { if (out[k]) out[k].pop(); continue; }
     let o = null; try { o = JSON.parse(r.txt('other notes').replace(/^FIX\s*/i, '')); } catch { o = null; } if (o) (out[k] = out[k] || []).push(o); }
   return out; }
+// Contents and revisions on an editor EOD (9 Dec 2026): one box each, "Contents today" and "Revisions today", one per line: video name - link - status.
+// Older answers used Content 1–3 / Revision 1–3 with a status and a link each; both are read.
+const EOD_ST = {
+  content: (t, link) => (/sent|review|finished|done/i.test(t) ? 'Sent to PM for review' : /fixing|revision/i.test(t) ? 'Fixing a revision' : /start|new/i.test(t) ? 'Started today' : 'Still working'),
+  revision: (t, link) => (/still|fixing|working/i.test(t) ? 'Still fixing' : /fixed|sent|done/i.test(t) || link ? 'Fixed – sent to PM' : 'Still fixing') };
+const STATUS_WORDS = /\s*(?:[-–—|:,(]\s*)?(?:started today|started|still working|working|still fixing|fixing( a)? revision|fixing|fixed( - sent to pm)?|sent to pm( for review)?|sent|for review|done|finished)\s*\)?\s*$/i;
+const eodLines = (r, kind) => { const out = [1, 2, 3].map((i) => ({ name: r.txt(`${kind} ${i}`), st: r.txt(`${kind} ${i} status`), link: r.txt(`${kind} ${i} link`) })).filter((c) => c.name);
+  for (const line of String(r.txt(`${kind}s today`)).split(/\r?\n/)) { const t = line.trim().replace(/^[-•*·]+\s*|^\d+[.)]\s+/, ''); if (!t || /^(0|none|no|nothing|-)$/i.test(t)) continue;
+    const link = (t.match(/https?:\/\/\S+/i) || [''])[0]; const rest = t.replace(link, ' ').replace(/\s+/g, ' ').trim();
+    let name = rest.split(/\s+[-–—|]\s+/)[0].trim(); for (let k = 0; k < 3; k++) name = name.replace(STATUS_WORDS, '').replace(/\s*[-–—|:]\s*$/, '').trim();
+    if (name) out.push({ name, st: EOD_ST[kind](rest.slice(name.length), link), link }); }
+  return out; };
 function build(eods, input) {
   S.fixes = readFixes(input);
   const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
@@ -444,10 +456,10 @@ function build(eods, input) {
     if (bfx && bfx.del) continue;
     if (bfx) r = { ...r0, get: (q) => (q === 'videos finished' && bfx.v != null ? bfx.v : r0.get(q)), txt: (q) => (q === 'clients you worked on' && bfx.c ? bfx.c : r0.txt(q)) }; const edit = editOk(r.txt('edit link')); const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
     if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
-    for (const i of [1, 2, 3]) { const nm = r.txt(`content ${i}`); if (nm && OTHER_RE.test(nm) && clients.length === 1) S.otherAll.push({ date, client: clients[0], editor, name: nm }); }
-    const named = [1, 2, 3].map((i) => ({ name: r.txt(`content ${i}`), status: r.txt(`content ${i} status`), link: linkOk(r.txt(`content ${i} link`)) })).filter((c) => c.name && !OTHER_RE.test(c.name));
+    for (const cl of eodLines(r, 'content')) { const nm = cl.name; if (nm && OTHER_RE.test(nm) && clients.length === 1) S.otherAll.push({ date, client: clients[0], editor, name: nm }); }
+    const named = eodLines(r, 'content').map((c) => ({ name: c.name, status: c.st, link: linkOk(c.link) })).filter((c) => c.name && !OTHER_RE.test(c.name));
     // Revision 1-3 (8 Dec 2026): a revision worked on today; not a new video, so it never adds to the day's video count.
-    const revs = [1, 2, 3].map((i) => ({ name: r.txt(`revision ${i}`), st: r.txt(`revision ${i} status`), link: linkOk(r.txt(`revision ${i} link`)) })).filter((c) => c.name && !OTHER_RE.test(c.name)).map((c) => ({ name: c.name, status: /sent|fixed/i.test(c.st) ? 'Revision fixed – sent to PM' : 'Fixing a revision', rev: true, link: c.link }));
+    const revs = eodLines(r, 'revision').map((c) => ({ name: c.name, st: c.st, link: linkOk(c.link) })).filter((c) => c.name && !OTHER_RE.test(c.name)).map((c) => ({ name: c.name, status: /sent|fixed/i.test(c.st) ? 'Revision fixed – sent to PM' : 'Fixing a revision', rev: true, link: c.link }));
     const folder = linkOk(r.txt("link to today's full folder"));
     if (date >= LINKS_FROM && editor && !r.txt('what they did (from discord)')) { for (const c of [...named, ...revs]) if (!c.link) S.linkMiss.push({ editor: canon(EDITORS, editor) || editor, date, what: c.name });
       if (r.src === 1 && !folder && (Number(r.get('videos finished')) || 0) > 0) S.linkMiss.push({ editor: canon(EDITORS, editor) || editor, date, what: 'SMMA folder' }); }
