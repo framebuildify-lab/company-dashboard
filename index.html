@@ -243,6 +243,9 @@ dialog h2 { font: 700 22px/1.1 var(--display) !important; }
 a { color: var(--ink); text-underline-offset: 3px; } .hint a { color: var(--ink2); }
 #detail:not([hidden]) { display: grid; gap: 16px; min-width: 0; }
 .wrap { grid-template-columns: minmax(0, 1fr); } #simple, #detail { min-width: 0; } .top { flex-wrap: wrap; }
+/* Clients table: always the full table, no sideways scroll (user, 8 Dec 2026). Page as wide as the dashboard; the table shrinks to fit. */
+.wrap { max-width: 1240px; } .cwt { min-width: 0; table-layout: auto; } .cw .dscroll, #dcw .dscroll { overflow-x: visible; } .cg { min-width: 0; } .cwt td.st { min-width: 0; } .cwt td, .cwt th { padding-left: 5px; padding-right: 5px; }
+@media (max-width: 700px) { .cw .dscroll, #dcw .dscroll { overflow-x: auto; } .cwt { min-width: 640px; } }
 /* ===== end dashboard look ===== */
 </style>
 </head>
