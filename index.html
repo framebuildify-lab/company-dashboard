@@ -245,6 +245,7 @@ const PMEOD_SHEET = '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ';
 const PMEOD_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe9lV9zSNRaOWf_quzD2XO7TiMTFUC05jB8fK65tRQiNU1Sgw/viewform';
 const PMEOD_F = { date: 1180720396, name: 1388568882, behind: 251005635 };
 // Weekly video targets, copied from the CEO dashboard's Clients page on 29 Nov 2026. Change them here when a target changes.
+let NOTARGET = new Set(['SAMPLE']); // samples: a known client name, but never a row in the client table (user, 8 Dec 2026)
 let TARGETS = { 'Andrew': 30, 'Cheddar': 30, 'JAY': 1, 'Kittyspout': 5, 'Timoo Armoo': 50, 'YSO Ecommerce': 7, 'Zafira Organics LTD': 7 };
 const FIRST_MONTH = '2026-11';
 // Everything counts from 26 Nov 2026: earlier entries were testing (user, 29 Nov 2026).
@@ -449,7 +450,7 @@ function cwHtml() {
   if (!S.at) return `<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div></div><p class="hint">${S.busy ? 'Loading the sheets…' : 'Shows once Google Drive is connected and the sheets load (see the note above).'}</p>`; // nothing loaded yet: no fake 0s or warnings
   const cm = S.cm || curYm(); const ym = cm < FIRST_MONTH ? FIRST_MONTH : cm > curYm() ? curYm() : cm; const T = today();
   const pmRows = (S.pmeod || []).filter((u) => Object.keys(u.status).length).sort((a, b) => String(a.date).localeCompare(String(b.date))); const last = pmRows[pmRows.length - 1];
-  const rows = CLIENTS.map((c) => { const want = TARGETS[c] || 0; const ws = cW(ym).map((R) => { if (R.from > T || R.to < DATA_FROM) return null; return { R, made: vidsIn(c, R.from < DATA_FROM ? DATA_FROM : R.from, R.to > T ? T : R.to), now: T >= R.from && T <= R.to }; });
+  const rows = CLIENTS.filter((c) => !NOTARGET.has(c)).map((c) => { const want = TARGETS[c] || 0; const ws = cW(ym).map((R) => { if (R.from > T || R.to < DATA_FROM) return null; return { R, made: vidsIn(c, R.from < DATA_FROM ? DATA_FROM : R.from, R.to > T ? T : R.to), now: T >= R.from && T <= R.to }; });
     return { c, want, ws, total: sum(ws.filter(Boolean), (x) => x.made) }; });
   const chip = (v) => (v ? `<span class="chip ${/on track/i.test(v) ? 'g' : /slightly|waiting/i.test(v) ? 'o' : /behind/i.test(v) ? 'r' : ''}">${esc(v)}</span>` : '<span class="mut">–</span>');
   const mon = new Date(`${ym}-15T12:00:00`).toLocaleDateString('en', { month: 'long', year: 'numeric' });
@@ -581,7 +582,7 @@ async function load() {
   if (!mcp) { n.hidden = false; n.className = 'notice'; n.innerHTML = '<b>Connect Google Drive to start.</b> Nothing can load until then.<ol><li>In claude.ai open Settings → Connectors → Google Drive → Connect, and sign in with the Google account the Framebuildify sheets were shared with.</li><li>Come back to this page and tap refresh ↻. When it asks to use Google Drive, press Allow.</li></ol>'; $('#sub').textContent = 'Not connected yet'; }
   else try {
     // Clients and weekly targets follow the CEO dashboard (8 Dec 2026): it writes its active clients to this sheet. The built-in list stays if it can't load.
-    await sheetRows(mcp, CLIENT_SHEET).then((rows) => { const cs = rows.slice(1).map((r) => [String(r[0] ?? '').trim(), Number(r[2]) || 0]).filter((r) => r[0]);
+    await sheetRows(mcp, CLIENT_SHEET).then((rows) => { const cs = rows.slice(1).map((r) => [String(r[0] ?? '').trim(), Number(r[2]) || 0]).filter((r) => r[0]); NOTARGET = new Set(rows.slice(1).filter((r) => /^sample$/i.test(String(r[1] ?? '').trim())).map((r) => String(r[0]).trim()));
       if (cs.length) { CLIENTS = cs.map((r) => r[0]); TARGETS = Object.fromEntries(cs); const sel = $('#a-cl'); if (sel) sel.innerHTML = CLIENTS.map((x) => `<option>${esc(x)}</option>`).join(''); } }).catch(() => {});
     const eods = (await Promise.all(SHEETS.eod.map((id, src) => readSheet(mcp, id).then((rs) => rs.map((r) => ({ ...r, src }))).catch(() => [])))).flat();
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
