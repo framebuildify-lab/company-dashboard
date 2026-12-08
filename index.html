@@ -16,6 +16,7 @@
 .edday { display: inline-flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 6px 3px 6px; } .edday b { font-size: 13px; min-width: 190px; text-align: center; } .edstep { background: none; border: 0; color: var(--ink); font-size: 18px; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; } .edstep:hover:not(:disabled) { background: var(--line); } .edstep:disabled { opacity: .3; cursor: default; }
 .edt td.nm { font-weight: 600; white-space: nowrap; } .edt tr.edr { cursor: pointer; } .edt tr.edr:hover td { background: color-mix(in srgb, var(--line) 35%, transparent); } .edt .z { color: var(--muted); } .edt .bad { color: var(--accent); font-weight: 600; }
 .edt tr.edx td { background: color-mix(in srgb, var(--line) 20%, transparent); } .edx ul { margin: 0; padding-left: 18px; } .edx li { margin: 3px 0; } .edhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.slx { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; } .slx h4 { margin: 0 0 4px; font-size: 12px; } #sales { margin-top: 16px; }
 .dcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; margin-bottom: 12px; }
 .dbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .dbar input { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--bg); }
@@ -196,6 +197,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <section class="dcard" id="dbareCard" hidden><h2 style="font-size:13px">EODs without content names</h2><p class="hint">Approve approves every video of that day; Count lets you split approved and sent for revision. Ads EODs with only a count work the same way. Reviewed EODs leave this list.</p>
       <div class="dscroll"><table class="dt"><thead><tr><th>Date</th><th>Editor</th><th>Client</th><th class="n">Videos</th><th class="n">Approved</th><th class="n">Sent for revision</th><th></th></tr></thead><tbody id="dbare"></tbody></table></div></section>
   </div>
+  <section class="dcard" id="sales" aria-label="Sales"></section>
   <button class="more" type="button" id="addbtn">Add a revision or approval the editor didn’t report</button>
 </div>
 
@@ -255,6 +257,9 @@ const FIRST_MONTH = '2026-11';
 const DATA_FROM = '2026-11-26';
 // "Client behind – reasons" form + sheet: the PM must say why a client is behind its weekly target. The CEO dashboard imports it.
 const BEHIND_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSeRFiqIK6ScYRjLt09MuphC5QktJK3NV2ObGodwCFNXBmb2Vg/viewform';
+// Sales EOD answers (Joy and Fazlul, one evening form each working day; Saturday off).
+const SALES_SHEET = '13Om3mP4TkilqgnLH1cAhBW5n3_jI_EWpDvGeg3G5yM8'; const SALES_PEOPLE = ['Joy', 'Fazlul']; const SALES_FROM = '2026-12-08';
+const SALES_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScHvRU_VyKHgWCuAKGmZ54Bx0o79nuxWxJFk6ngVwvaqBz30w/viewform';
 const BEHIND_SHEET = '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw';
 const BF = { date: 138840291, pm: 986366034, client: 1887284855, week: 1911747560, why: 44139982 };
 // No history before DATA_FROM (it was testing), so these stay empty.
@@ -301,14 +306,14 @@ function bytesFromResult(res) {
 // the sheets are shared "anyone with the link can view" (user, 1 Dec 2026).
 const CLIENT_SHEET = '155CY9Yu08kyd2cR22Ey0L7dWcztxT5PPLM_Do5rCGOU';
 const GIDS = { '1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k': 713733884, '1OoiTvZ4VT_Hnws3z_PWUCADLVJXLmiq-c5UR2kDrNDQ': 1589253377, '1LlUFMgjZ1lklVPkcoSNtQt81rKI0UOzCTX091EkF36g': 2094300364,
-  '155CY9Yu08kyd2cR22Ey0L7dWcztxT5PPLM_Do5rCGOU': 0, '1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw': 1330316838, '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ': 59299332, '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw': 710296336 };
+  '155CY9Yu08kyd2cR22Ey0L7dWcztxT5PPLM_Do5rCGOU': 0, '1Yu_NWErcitOZ2UOmvYE3Q7aOrjpVEvKKiE50mSbLiXw': 1330316838, '1vzq4iIj5GrNDp3on7FqPTVmXcp6KJLh8IdXaRD-vJyQ': 59299332, '17oUhWtk3T7njS1tyRsaZ8Ms5EmSfz6_ySZq6Eo9Iggw': 710296336, '13Om3mP4TkilqgnLH1cAhBW5n3_jI_EWpDvGeg3G5yM8': 'Form Responses 1' };
 function parseCsv(t) { const rows = []; let row = []; let f = ''; let q = false;
   for (let i = 0; i < t.length; i++) { const c = t[i];
     if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
     else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
   if (f !== '' || row.length) { row.push(f); rows.push(row); } return rows; }
 async function sheetRows(mcp, fileId) {
-  if (mcp === 'csv') { const r = await fetch(`https://docs.google.com/spreadsheets/d/${fileId}/export?format=csv&gid=${GIDS[fileId]}&t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw { code: 'http', status: r.status }; return parseCsv(await r.text()); }
+  if (mcp === 'csv') { const g = GIDS[fileId]; const r = await fetch(typeof g === 'string' ? `https://docs.google.com/spreadsheets/d/${fileId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(g)}&t=${Date.now()}` : `https://docs.google.com/spreadsheets/d/${fileId}/export?format=csv&gid=${g}&t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw { code: 'http', status: r.status }; return parseCsv(await r.text()); }
   const res = await mcp.callTool('Google Drive', 'download_file_content', { fileId, exportMimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, { cache: false });
   const bytes = bytesFromResult(res); if (!bytes) throw { code: 'unreadable' };
   const wb = XLSX.read(bytes, { type: 'array' }); const tab = wb.SheetNames.find((n) => /form responses/i.test(n)) || wb.SheetNames[0];
@@ -529,6 +534,55 @@ function edHtml() {
   return `<div class="edhead"><h2 style="font-size:13px;margin:0">By editor <span class="hint">· what each editor did on the day · click a name for the contents · “now” columns are live</span></h2>
     <div class="edday" role="group" aria-label="Day"><button type="button" class="edstep" data-edstep="-1" aria-label="Previous day">‹</button><b>${esc(new Date(`${a}T12:00:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</b><button type="button" class="edstep" data-edstep="1" aria-label="Next day" ${a >= today() ? 'disabled' : ''}>›</button>${a < today() ? '<button type="button" class="dpill" data-edtoday>Today</button>' : ''}</div></div>
     <div class="dscroll"><table class="dt edt"><thead><tr><th>Editor</th><th>EOD that day</th><th>Last EOD</th><th class="n">Contents worked on</th><th class="n">Approved</th><th class="n">Revisions</th><th class="n">Editor mistakes</th><th class="n">Waiting for you now</th><th class="n">Ongoing now</th><th class="n">Fixing now</th></tr></thead><tbody>${body}</tbody></table></div>`; }
+// Sales (user, 8 Dec 2026: "add tasks for the sales person as well, his EOD and updates"): Joy and Fazlul, one row each for the chosen day.
+// Their EOD = the five boxes of the Sales EOD form (names, one per line). Their tasks come from those names: calls to take,
+// people to follow up (no answer for 2+ days), people to drop (3+ follow-ups with no reply). Updates = what they wrote under Problems / notes.
+const S_NONE = /^(none|n\/?a|nobody|no one|nothing|no|-+|0)\.?$/i;
+const sHandle = (line) => { const t = String(line).trim().replace(/^[-•*·]+\s*|^\d+[.)]\s+/, ''); const m = t.match(/(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,30})/i) || t.match(/@([A-Za-z0-9_]{1,30})/);
+  const h = m ? m[1] : t.split(/\s+[-–—:|]\s+|\s*[,(]\s*/)[0].trim(); return { key: h.toLowerCase().replace(/[^a-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim(), label: m ? `@${m[1]}` : h, line: t }; };
+const sLines = (txt) => String(txt || '').split(/\r?\n|;/).map((x) => x.trim()).filter((x) => x && !S_NONE.test(x)).map(sHandle).filter((h) => h.key);
+const SBOX = [['dms', 'New DMs'], ['fu', 'Follow-ups'], ['rep', 'Replies'], ['calls', 'Calls booked'], ['dropped', 'Dropped']];
+const sWho = (p) => String(p || '').trim().toLowerCase();
+function sTasks(rows) { const m = new Map();
+  for (const r of [...rows].sort((a, b) => a.date.localeCompare(b.date))) for (const [f] of SBOX) for (const h of sLines(r[f])) {
+    let x = m.get(h.key); if (!x) { x = { label: h.label, first: r.date, last: r.date, fu: [], rep: null, call: null, callLine: '', drop: null }; m.set(h.key, x); }
+    if (h.label.startsWith('@')) x.label = h.label; if (r.date > x.last) x.last = r.date;
+    if (f === 'fu') x.fu.push(r.date); else if (f === 'rep') x.rep = r.date; else if (f === 'calls') { x.call = r.date; x.callLine = h.line; } else if (f === 'dropped') x.drop = r.date; }
+  const out = { calls: [], follow: [], drop: [] };
+  for (const x of m.values()) { if (x.drop && !(x.rep > x.drop)) continue;
+    const noAns = x.fu.filter((d) => !x.rep || d > x.rep).length;
+    if (x.call && daysAgo(x.call) <= 7) out.calls.push(x);
+    else if (noAns >= 3) out.drop.push({ ...x, noAns });
+    else if (!x.call && daysAgo(x.last) >= 2) out.follow.push(x); }
+  out.follow.sort((a, b) => a.last.localeCompare(b.last)); return out; }
+function salesHtml() {
+  if (!S.at) return '<h2 style="font-size:13px">Sales</h2><p class="hint">Loading…</p>';
+  const head = (inner) => `<div class="edhead"><h2 style="font-size:13px;margin:0">Sales <span class="hint">· Joy and Fazlul · their EOD for the day, what they need to do now, their notes · <a href="${SALES_FORM}" target="_blank" rel="noopener">Sales EOD form</a></span></h2>${inner}</div>`;
+  if (!S.sales) return head('') + '<p class="hint">The Sales EOD sheet could not be loaded. Ask Badhon to share it by link.</p>';
+  if (!S.slDay || S.slDay > today()) S.slDay = today(); const d = S.slDay; const sat = new Date(`${d}T12:00:00`).getDay() === 6;
+  const people = [...new Set([...SALES_PEOPLE, ...S.sales.map((r) => r.person)])];
+  const ym = today().slice(0, 7); const workDays = []; for (let k = `${ym}-01` < SALES_FROM ? SALES_FROM : `${ym}-01`; k < today(); k = addD(k, 1)) if (new Date(`${k}T12:00:00`).getDay() !== 6) workDays.push(k);
+  const z = (v) => (v ? String(v) : '<span class="z">0</span>');
+  const body = people.map((p) => { const mine = S.sales.filter((r) => sWho(r.person) === sWho(p)); const that = mine.filter((r) => r.date === d);
+    const n = Object.fromEntries(SBOX.map(([f]) => [f, sum(that, (r) => sLines(r[f]).length)])); const t = sTasks(mine);
+    const have = new Set(mine.map((r) => r.date)); const missed = workDays.filter((k) => !have.has(k));
+    const eod = that.length ? '<span style="color:var(--good)">✓ Sent</span>' : sat ? '<span class="z">Saturday, off</span>' : d === today() ? '<span class="z">Not sent yet</span>' : '<span class="bad">No EOD</span>';
+    const todo = t.calls.length + t.follow.length + t.drop.length; const open = S.slOpen === p;
+    const row = `<tr class="edr" data-sl="${esc(p)}" tabindex="0" aria-expanded="${open}"><td class="nm">${open ? '▾' : '▸'} ${esc(p)}</td><td>${eod}</td>${SBOX.map(([f]) => `<td class="n">${z(n[f])}</td>`).join('')}<td class="n">${todo ? `<b>${todo}</b>` : '<span class="z">0</span>'}</td><td class="n">${missed.length ? `<span class="bad" title="${esc(missed.map(nice).join(', '))}">${missed.length}</span>` : '<span class="z">0</span>'}</td></tr>`;
+    if (!open) return row;
+    const names = that.length ? SBOX.map(([f, l]) => { const ls = that.flatMap((r) => sLines(r[f])); return ls.length ? `<li><b>${l}:</b> ${ls.map((h) => esc(h.line)).join(', ')}</li>` : ''; }).join('') : '';
+    const li = (xs, f) => xs.map(f).join('');
+    const tasks = li(t.calls, (x) => `<li>📞 Call with <b>${esc(x.label)}</b> ${esc(x.callLine.replace(/^@?\S+\s*[-–—:]?\s*/, '')) || ''} <span class="z">· booked ${nice(x.call)}</span></li>`)
+      + li(t.follow, (x) => `<li>🔁 Follow up <b>${esc(x.label)}</b> <span class="z">· last touched ${nice(x.last)} (${daysAgo(x.last)} days)</span></li>`)
+      + li(t.drop, (x) => `<li>✋ Drop? <b>${esc(x.label)}</b> <span class="z">· ${x.noAns} follow-ups, no reply</span></li>`);
+    const notes = mine.filter((r) => r.notes && !S_NONE.test(r.notes)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((r) => `<li><span class="z">${nice(r.date)}:</span> ${esc(r.notes)}</li>`).join('');
+    return row + `<tr class="edx"><td colspan="10"><div class="slx">
+      <div><h4>EOD · ${esc(nice(d))}</h4>${names ? `<ul>${names}</ul>` : `<span class="z">${that.length ? 'Sent, all boxes empty.' : 'No EOD this day.'}</span>`}</div>
+      <div><h4>To do now · ${todo}</h4>${tasks ? `<ul>${tasks}</ul>` : '<span class="z">Nothing waiting.</span>'}</div>
+      <div><h4>Updates</h4>${notes ? `<ul>${notes}</ul>` : '<span class="z">No notes written.</span>'}${missed.length ? `<p class="bad" style="margin:6px 0 0">No EOD on ${esc(missed.map(nice).join(', '))}</p>` : ''}</div></div></td></tr>`; }).join('');
+  return head(`<div class="edday" role="group" aria-label="Sales day"><button type="button" class="edstep" data-slstep="-1" aria-label="Previous day">‹</button><b>${esc(new Date(`${d}T12:00:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</b><button type="button" class="edstep" data-slstep="1" aria-label="Next day" ${d >= today() ? 'disabled' : ''}>›</button>${d < today() ? '<button type="button" class="dpill" data-sltoday>Today</button>' : ''}</div>`)
+    + `<div class="dscroll"><table class="dt edt"><thead><tr><th>Salesperson</th><th>EOD that day</th>${SBOX.map(([, l]) => `<th class="n">${l}</th>`).join('')}<th class="n">To do now</th><th class="n">Missed EODs this month</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="hint" style="margin:6px 0 0">To do comes from their EODs: calls booked in the last 7 days, people with no answer for 2+ days to follow up, and people followed up 3+ times with no reply to drop. Click a name for the names, the to-do list and their notes.</p>`; }
 function drawDetail() {
   $('#ded').innerHTML = edHtml();
   const its = S.items; const n = (f) => its.filter(f).length;
@@ -559,6 +613,7 @@ function drawDetail() {
 }
 const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
+  $('#sales').innerHTML = salesHtml();
   $('#mode').textContent = det ? 'Simple view' : 'Detailed view'; $('#mode').setAttribute('aria-pressed', String(det)); if (det) drawDetail(); else draw(); }
 function formLink({ editor, client, name, result, round, note, cause, other, by }) {
   if (result === 'revision' && by) other = [by === 'client' ? 'Asked by: Client' : 'Asked by: Internal QC', other].filter(Boolean).join(' · ');
@@ -598,6 +653,7 @@ async function load() {
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
     const bh = await readSheet(mcp, BEHIND_SHEET).then((rs) => rs.map((r) => ({ client: r.txt('client'), week: r.txt('week'), why: r.txt('why is this client behind'), pm: r.txt('project manager') }))).catch(() => null);
     if (bh) { const keep = (S.behind || []).filter((x) => x.local && !bh.some((y) => y.client === x.client && y.week === x.week && y.why === x.why)); S.behind = [...bh, ...keep]; ls.set('behindLocal', JSON.stringify(keep)); }
+    S.sales = await readSheet(mcp, SALES_SHEET).then((rs) => rs.map((r) => ({ person: r.txt('your name'), date: day(r.get('date')) || day(r.stamp), dms: r.txt('new people dmed'), fu: r.txt('followed up'), rep: r.txt('replied'), calls: r.txt('calls booked'), dropped: r.txt('dropped'), notes: r.txt('problems') })).filter((r) => r.person && r.date)).catch(() => null);
     if (mcp === 'csv' && !eods.length) throw { code: 'csv-empty' };
     build(eods, await readSheet(mcp, SHEETS.input)); S.at = Date.now(); n.hidden = true;
     $('#sub').textContent = `Updated ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })} · tap a video for its details`;
@@ -610,6 +666,9 @@ document.addEventListener('click', (e) => {
   const cell = e.target.closest('[data-cell]'); if (cell && !e.target.closest('[data-behind], [data-whyview]')) { weekPopup(cell.dataset.cell); return; }
   const es = e.target.closest('[data-edstep]'); if (es) { S.edDay = dayShift(edRange()[0], Number(es.dataset.edstep)); render(); return; }
   if (e.target.closest('[data-edtoday]')) { S.edDay = today(); render(); return; }
+  const ss = e.target.closest('[data-slstep]'); if (ss) { S.slDay = dayShift(S.slDay || today(), Number(ss.dataset.slstep)); render(); return; }
+  if (e.target.closest('[data-sltoday]')) { S.slDay = today(); render(); return; }
+  const sr = e.target.closest('tr[data-sl]'); if (sr && !e.target.closest('a')) { S.slOpen = S.slOpen === sr.dataset.sl ? '' : sr.dataset.sl; render(); return; }
   const er = e.target.closest('tr[data-ed]'); if (er) { S.edOpen = S.edOpen === er.dataset.ed ? '' : er.dataset.ed; render(); return; }
   const wr = e.target.closest('[data-wkt]'); if (wr) { const k = wr.dataset.wkt; if (S.wkOpen.has(k)) S.wkOpen.delete(k); else S.wkOpen.add(k); render(); return; }
   const t = e.target.closest('button, [data-close]'); if (!t) return;
