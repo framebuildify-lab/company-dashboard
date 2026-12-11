@@ -602,11 +602,13 @@ function dayPartsR(c, d) { if (d < DATA_FROM) return { pm: 0, ok: 0, eds: 0 };
   const pm = (S.pmeod || []).filter((u) => u.date === d && Object.keys(u.deliv).length);
   return { pm: sum(pm, (u) => sum(Object.entries(u.deliv).filter(([k]) => sameC(k, c)), ([, n]) => parseInt(n, 10) || 0)),
     eds: sum((S.eodVids || []).filter((u) => u.date === d), (u) => (u.clients.some((x) => sameC(x, c)) ? u.videos / u.clients.length : 0)),
-    ok: (S.items || []).filter((x) => x.done && x.done.d === d && (sameC(x.client, c) || [...(x.clients || [])].some((k) => sameC(k, c)))).length }; }
+    ok: (S.items || []).filter((x) => x.done && okD(x) === d && (sameC(x.client, c) || [...(x.clients || [])].some((k) => sameC(k, c)))).length }; }
+// An approved video counts on the day the editor first sent it to the PM (dashboard rule, 11 Dec 2026).
+function okD(x) { const s = (x.ev || []).find((v) => v.o === 1 && /sent/i.test(v.status || '') && !/revision|fixed/i.test(v.status || '')); return s && s.d && s.d < x.done.d ? s.d : x.done.d; }
 function sameC(a, c) { const k = (s) => String(s || '').toLowerCase().replace(/\b(ltd|limited|organics|e-?commerce|inc|llc)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const x = k(a); const y = k(c); return !!x && !!y && (x === y || x.startsWith(y) || y.startsWith(x)); }
 const vidsIn = (c, from, to) => { if (from <= HIST_TO) { let n = 0; for (let d = from; d <= to; d = plus1(d)) n += dayVids(c, d); return Math.round(n); }
-  let pmS = 0; let edS = 0; for (let d = from; d <= to; d = plus1(d)) { const p = dayPartsR(c, d); pmS += Math.max(p.pm, p.ok); edS += p.eds; } return Math.round(Math.max(pmS, edS)); };
+  let pmS = 0; let okS = 0; let edS = 0; for (let d = from; d <= to; d = plus1(d)) { const p = dayPartsR(c, d); pmS += p.pm; okS += p.ok; edS += p.eds; } return Math.round(Math.max(okS, edS) || pmS); };
 const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
 // Other work for a client in a date range (user, 8 Dec 2026: a small meter under the videos one). Same editor + name counts once.
 const otherIn = (c, a, b) => new Set((S.otherAll || []).filter((x) => x.date >= a && x.date <= b && (canon(CLIENTS, x.client) || x.client) === c).map((x) => `${who(x.editor)}|${vKey(x.name.replace(/^other works*[–-]s*/i, ''))}`)).size;
