@@ -479,8 +479,8 @@ function build(eods, input) {
     // Arpon's senior EOD with only a count and no names: that number is revision work (user, 8 Dec 2026), not new videos and nothing to approve.
     if (r.src === 2 && !named.length && !r.txt('what they did (from discord)')) { const n = Number(r.get('videos finished')) || 0; if (editor && n) S.revWork.push({ date, editor: canon(EDITORS, editor) || editor, client: clients.join(', '), n });
       for (const c of revs) { const e = at(editor, c.name); if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status }); } continue; }
-    if (clients.length && r.txt('content duration')) (S.durAll = S.durAll || []).push({ date, clients, sec: durOf(r.txt('content duration')) });
     const vids = Number(r.get('videos finished')) || named.filter((c) => !c.rev && READY_RE.test(c.status)).length; if (vids && clients.length) S.eodVids.push({ date, clients, videos: vids, editor, names: named.map((c) => `${c.name}${c.status ? ` (${c.status})` : ''}`).join(', '), did: r.txt('what they did (from discord)') });
+    if (vids && clients.length && r.txt('content duration')) S.durAll.push({ date, clients, sec: durOf(r.txt('content duration')) }); // only days that finished a video
     if (r.txt('what they did (from discord)')) continue;
     for (const c of revs) { const i = named.findIndex((x) => vKey(x.name) === vKey(c.name)); if (i >= 0) named[i] = c; else named.push(c); }
     if (!named.some((c) => !c.rev)) { const v = Number(r.get('videos finished')) || 0; if (editor && v) bare.push({ date, editor, client: clients.join(', '), videos: v, smma: r.src === 1, edit, fk, fixed: !!bfx, folder, nolink: r.src === 1 && !folder && date >= LINKS_FROM }); if (!named.length) continue; }
