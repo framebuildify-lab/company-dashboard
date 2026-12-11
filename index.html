@@ -432,8 +432,10 @@ const fixOf = (k) => { const a = (S.fixes || {})[k]; return a && a.length ? a[a.
 function readFixes(input) { const out = {};
   for (const r of input) { const m = r.txt('content name').match(FIX_RE); if (!m) continue; const k = m[1].trim();
     if (/^undo/i.test(r.txt('result'))) { if (out[k]) out[k].pop(); continue; }
-    let o = null; try { o = JSON.parse(r.txt('other notes').replace(/^FIX\s*/i, '')); } catch { o = null; } if (o) (out[k] = out[k] || []).push(o); }
+    let o = null; try { o = JSON.parse(r.txt('other notes').replace(/^FIX\s*/i, '')); } catch { o = null; } if (o) (out[k] = out[k] || []).push({ ...o, _at: stampKey(r.stamp) }); }
   return out; }
+// A form timestamp as sortable text ("12/8/2026 20:53:50" → "2026-12-08T20:53:50").
+function stampKey(v) { if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * 864e5).toISOString().slice(0, 19); const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})/); return m ? `${m[3]}-${pad(m[1])}-${pad(m[2])}T${pad(m[4])}:${m[5]}:${m[6]}` : String(v || ''); }
 // Contents and revisions on an editor EOD. Since 9 Dec 2026 the status is the box, not a word on each line (user: "I don't like updating the status on every line"):
 // "Finished today" (video name - link) = sent to PM for review, "Still working on" (names) = still working, "Revisions fixed today" (name - link) = fixed, sent to PM.
 // Older answers are read too: Content/Revision 1–3 with a status each, and the short-lived "Contents today" / "Revisions today" lines with the status written in.
@@ -457,9 +459,13 @@ function build(eods, input) {
   const m = {}; const at = (editor, name) => { const k = `${who(editor)}|${vKey(name)}`; return (m[k] = m[k] || { k, editor: canon(EDITORS, editor) || editor, name: String(name).trim(), clients: new Set(), ev: [] }); };
   const bare = []; S.eodVids = []; S.eodAll = []; S.linkMiss = []; S.otherAll = []; S.revWork = []; // other work (not a video edit), per client, for the small meter
   for (const r0 of eods) { let r = r0;
-    const editor = r.txt('your name'); const date = day(r.get('date')) || day(r.stamp); if (!date || date < DATA_FROM) continue;
+    const editor = r.txt('your name'); const sd = day(r.stamp); let date = day(r.get('date')) || sd; if (date && sd && Math.abs(Number(date.slice(0, 4)) - Number(sd.slice(0, 4))) > 1) date = sd.slice(0, 4) + date.slice(4); // a year typo ("12/9/1016")
+    if (!date || date < DATA_FROM) continue;
+    // The same editor sent this day again later: only the latest counts (11 Dec 2026).
+    const ck = (x) => vKey(x.txt('clients you worked on')); const dOf = (x) => { const s2 = day(x.stamp); const d2 = day(x.get('date')) || s2; return d2 && s2 && Math.abs(Number(d2.slice(0, 4)) - Number(s2.slice(0, 4))) > 1 ? s2.slice(0, 4) + d2.slice(4) : d2; };
+    if (eods.some((x) => x !== r0 && stampKey(x.stamp) > stampKey(r0.stamp) && who(x.txt('your name')) === who(editor) && dOf(x) === date && ck(x) === ck(r0))) continue;
     const fk = `bare|${who(editor)}|${date}|${vKey(r0.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean).join(', '))}`; const bfx = fixOf(fk);
-    if (bfx && bfx.del) continue;
+    if (bfx && bfx.del && !(bfx._at && stampKey(r0.stamp) > bfx._at)) continue; // a delete removes what was sent before it, not a later resend
     if (bfx) r = { ...r0, get: (q) => (q === 'videos finished' && bfx.v != null ? bfx.v : r0.get(q)), txt: (q) => (q === 'clients you worked on' && bfx.c ? bfx.c : r0.txt(q)) }; const edit = editOk(r.txt('edit link')); const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
     if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
     for (const cl of eodLines(r, 'content')) { const nm = cl.name; if (nm && OTHER_RE.test(nm) && clients.length === 1) S.otherAll.push({ date, client: clients[0], editor, name: nm }); }
@@ -591,10 +597,16 @@ function dayVids(c, d) {
   const pmN = sum(pm, (u) => sum(Object.entries(u.deliv).filter(([k]) => sameC(k, c)), ([, n]) => parseInt(n, 10) || 0));
   const eds = sum((S.eodVids || []).filter((u) => u.date === d), (u) => { const cs = u.clients; return cs.some((x) => sameC(x, c)) ? u.videos / cs.length : 0; });
   const ok = (S.items || []).filter((x) => x.done && x.done.d === d && (sameC(x.client, c) || [...(x.clients || [])].some((k) => sameC(k, c)))).length;
-  return Math.max(pmN, eds + ok); }
+  return Math.max(pmN, ok, eds); } // the editor's count and the PM's approvals are the same videos: never added together
+function dayPartsR(c, d) { if (d < DATA_FROM) return { pm: 0, ok: 0, eds: 0 };
+  const pm = (S.pmeod || []).filter((u) => u.date === d && Object.keys(u.deliv).length);
+  return { pm: sum(pm, (u) => sum(Object.entries(u.deliv).filter(([k]) => sameC(k, c)), ([, n]) => parseInt(n, 10) || 0)),
+    eds: sum((S.eodVids || []).filter((u) => u.date === d), (u) => (u.clients.some((x) => sameC(x, c)) ? u.videos / u.clients.length : 0)),
+    ok: (S.items || []).filter((x) => x.done && x.done.d === d && (sameC(x.client, c) || [...(x.clients || [])].some((k) => sameC(k, c)))).length }; }
 function sameC(a, c) { const k = (s) => String(s || '').toLowerCase().replace(/\b(ltd|limited|organics|e-?commerce|inc|llc)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const x = k(a); const y = k(c); return !!x && !!y && (x === y || x.startsWith(y) || y.startsWith(x)); }
-const vidsIn = (c, from, to) => { let n = 0; for (let d = from; d <= to; d = plus1(d)) n += dayVids(c, d); return Math.round(n); };
+const vidsIn = (c, from, to) => { if (from <= HIST_TO) { let n = 0; for (let d = from; d <= to; d = plus1(d)) n += dayVids(c, d); return Math.round(n); }
+  let pmS = 0; let edS = 0; for (let d = from; d <= to; d = plus1(d)) { const p = dayPartsR(c, d); pmS += Math.max(p.pm, p.ok); edS += p.eds; } return Math.round(Math.max(pmS, edS)); };
 const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
 // Other work for a client in a date range (user, 8 Dec 2026: a small meter under the videos one). Same editor + name counts once.
 const otherIn = (c, a, b) => new Set((S.otherAll || []).filter((x) => x.date >= a && x.date <= b && (canon(CLIENTS, x.client) || x.client) === c).map((x) => `${who(x.editor)}|${vKey(x.name.replace(/^other works*[–-]s*/i, ''))}`)).size;
