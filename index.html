@@ -326,7 +326,7 @@ const SHEETS = { eod: ['1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k', '1OoiTvZ4
 // The Client & Editor Input form: its pre-fill field numbers and exact choices.
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScLaL3_wgJmIq2gEssljmw7rgcB5QLMNZPY7PIaeW5wUQppxA/viewform';
 const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 1416180093, name: 325503319, result: 2094603367, round: 506462524, notes: 1322960637, cause: 2030159497, other: 15658426 };
-const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy'];
+const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy', 'Kazi Hasan Islam'];
 let CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
 const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision' };
 const BYS = [['internal', 'Found in my QC'], ['client', 'Client sent it back']];
@@ -384,7 +384,7 @@ const daysAgo = (k) => (k ? Math.max(0, Math.round((new Date(`${today()}T12:00:0
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* per-viewer only */ } } };
 const vKey = (s) => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/^vsl\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const who = (s) => String(s || '').trim().toLowerCase().split(/\s+/)[0];
-const canon = (list, v) => list.find((x) => x.toLowerCase() === String(v || '').trim().toLowerCase()) || '';
+const canon = (list, v) => { const l = String(v || '').trim().toLowerCase(); return list.find((x) => x.toLowerCase() === l) || (l && list.find((x) => x.includes(' ') && l.split(/\s+/).every((w) => x.toLowerCase().split(/\s+/).includes(w)))) || ''; }; // "Hasan" → "Kazi Hasan Islam"
 const color = (name) => COLORS[Math.max(0, EDITORS.findIndex((e) => e.toLowerCase() === who(name))) % COLORS.length];
 const short = (c) => String(c || '').replace(/\s+(organics\s+)?ltd$|\s+ecommerce$/i, '');
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 5000); }
