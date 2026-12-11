@@ -569,7 +569,7 @@ function draw() {
 const addD = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
 // A week belongs to the month of its Wednesday (most of its days), so Mon 30 Nov – Fri 4 Dec is Week 1 of December (user, 30 Nov 2026).
 const cW = (ym) => { const out = []; let d = addD(`${ym}-01`, -6); while (new Date(`${d}T12:00:00`).getDay() !== 1) d = addD(d, 1); while (addD(d, 2).slice(0, 7) < ym) d = addD(d, 7);
-  for (let w = 1; addD(d, 2).startsWith(ym); w++, d = addD(d, 7)) out.push({ w, mon: d, fri: addD(d, 4), from: d, to: addD(d, 6) }); return out; };
+  for (let w = 1; addD(d, 2).startsWith(ym); w++, d = addD(d, 7)) out.push({ w, mon: d, fri: addD(d, 4), from: addD(d, -1), to: addD(d, 5) }); return out; }; // counted Sunday to Saturday, like the editors' week and the dashboard (11 Dec 2026)
 const curYm = () => { const g = new Date(`${today()}T12:00:00`).getDay(); return addD(today(), 2 - ((g + 6) % 7)).slice(0, 7); }; // the month of this week's Wednesday
 // Approved dropdowns: last month's weeks and this month's, each labelled with its month, so nothing approved disappears when a month turns.
 const prevYm = (ym) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 2, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
@@ -585,8 +585,15 @@ const shortDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en', { mon
 function dayVids(c, d) {
   if (d < DATA_FROM) return 0;
   if (d <= HIST_TO) return (HIST[d] || {})[c] || 0;
-  const pm = (S.pmeod || []).filter((u) => u.date === d && Object.keys(u.deliv).length); if (pm.length) return sum(pm, (u) => parseInt(u.deliv[c], 10) || 0);
-  return sum((S.eodVids || []).filter((u) => u.date === d), (u) => { const cs = u.clients.map((x) => canon(CLIENTS, x) || x); return cs.includes(c) ? u.videos / cs.length : 0; }); }
+  // Same rule as the dashboard (11 Dec 2026): editors' EOD videos for the client + videos the PM approved that day (each video once,
+  // on its first approval), or the PM EOD's delivered count when that is higher. Client names match loosely ("Timoo" = "Timoo Armoo").
+  const pm = (S.pmeod || []).filter((u) => u.date === d && Object.keys(u.deliv).length);
+  const pmN = sum(pm, (u) => sum(Object.entries(u.deliv).filter(([k]) => sameC(k, c)), ([, n]) => parseInt(n, 10) || 0));
+  const eds = sum((S.eodVids || []).filter((u) => u.date === d), (u) => { const cs = u.clients; return cs.some((x) => sameC(x, c)) ? u.videos / cs.length : 0; });
+  const ok = (S.items || []).filter((x) => x.done && x.done.d === d && (sameC(x.client, c) || [...(x.clients || [])].some((k) => sameC(k, c)))).length;
+  return Math.max(pmN, eds + ok); }
+function sameC(a, c) { const k = (s) => String(s || '').toLowerCase().replace(/\b(ltd|limited|organics|e-?commerce|inc|llc)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const x = k(a); const y = k(c); return !!x && !!y && (x === y || x.startsWith(y) || y.startsWith(x)); }
 const vidsIn = (c, from, to) => { let n = 0; for (let d = from; d <= to; d = plus1(d)) n += dayVids(c, d); return Math.round(n); };
 const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
 // Other work for a client in a date range (user, 8 Dec 2026: a small meter under the videos one). Same editor + name counts once.
