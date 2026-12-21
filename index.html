@@ -248,6 +248,53 @@ a { color: var(--ink); text-underline-offset: 3px; } .hint a { color: var(--ink2
 @media (max-width: 700px) { .cw .dscroll, #dcw .dscroll { overflow-x: auto; } .cwt { min-width: 640px; } }
 a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-left: 6px; font-size: 11px; padding: 2px 9px; vertical-align: 1px; }
 .big.del, .sb.del { padding-left: 11px; padding-right: 11px; } #fixd .dlg label { display: grid; gap: 4px; }
+/* ===== Redesign 22 Dec 2026 (user: "so simple a 5-year-old could operate it"). Simple view = one job: the review queue.
+   Same colours: vermilion accent, green approve, warm greys, dark warm black at night. ===== */
+.seg { display: inline-flex; background: var(--panel); border: 0; border-radius: 999px; padding: 3px; cursor: pointer; gap: 2px; }
+.seg span { padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); }
+.seg[aria-pressed="false"] span:first-child, .seg[aria-pressed="true"] span:last-child { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.wrap:not(.wide) #addtop { display: none; }
+#simple:not([hidden]) { display: grid; gap: 18px; }
+.hero { padding: 8px 2px 0; }
+.hk { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; min-height: 16px; }
+.hn { font: 700 46px/1 var(--display) !important; margin-top: 8px; letter-spacing: -0.015em; }
+.hs { margin: 8px 0 0; color: var(--ink2); font-size: 14.5px; }
+.als { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.al { border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--bad-bg); color: var(--accent); border-radius: 999px; padding: 6px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+.al b { font: 700 15px var(--display); margin-right: 2px; }
+.tiles { display: flex !important; flex-wrap: wrap; gap: 3px; background: var(--panel); border-radius: 999px; padding: 4px; width: max-content; max-width: 100%; }
+.tile { border: 0 !important; background: none; border-radius: 999px !important; padding: 7px 14px !important; display: inline-flex !important; align-items: baseline; gap: 7px !important; box-shadow: none !important; }
+.tile b { font: 700 16px/1 var(--display) !important; order: 2; color: var(--muted) !important; }
+.tile span { font-size: 13px !important; font-weight: 600; color: var(--ink2) !important; }
+.tile[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .14) !important; }
+.tile[aria-pressed="true"] span, .tile[aria-pressed="true"] b { color: var(--ink) !important; }
+.tile.w b, .tile.e b { color: var(--accent) !important; }
+#simple .list { gap: 12px; }
+#simple .card { padding: 18px 20px; gap: 16px; }
+#simple .info h3 { font: 700 20px/1.2 var(--display) !important; letter-spacing: -0.005em; }
+#simple .info p { font-size: 13px; margin-top: 3px; }
+.acts { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.big.ok { background: var(--good); color: #fff; }
+details.km { position: relative; } details.km > summary { list-style: none; cursor: pointer; padding: 8px 13px; font-size: 16px; line-height: 1; } details.km > summary::-webkit-details-marker { display: none; }
+.kmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 4; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; display: grid; gap: 2px; min-width: 200px; box-shadow: 0 18px 40px rgba(0, 0, 0, .28); }
+.kmenu .big, .kmenu a.big { justify-content: flex-start; border: 0 !important; width: 100%; border-radius: 10px; background: none; } .kmenu .big:hover { background: var(--panel); }
+.kmenu .big.del { color: var(--accent); } .kmenu .big.del::after { content: ' Delete'; font-weight: 600; }
+.cs { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.cs:empty { display: none; }
+.csh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; } .csh span { font-size: 12px; color: var(--muted); }
+.crow { display: grid; grid-template-columns: minmax(120px, 1.3fr) minmax(80px, 2fr) 70px 210px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.csh + .crow { border-top: 0; }
+.crow .cn { font-weight: 600; } .crow:hover .cn { text-decoration: underline; text-underline-offset: 3px; }
+.cnum { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .cnum b { font: 700 19px var(--display); color: var(--ink); }
+.cbar { height: 6px; border-radius: 6px; background: var(--track); overflow: hidden; } .cbar i { display: block; height: 100%; border-radius: 6px; background: var(--ink2); }
+.cbar.hit i, .cbar.over i { background: var(--good); } .cbar.mid i { background: var(--warn); } .cbar.low i { background: var(--accent); } .cbar.prog i { background: var(--ink2); }
+.cr { text-align: right; font-size: 13px; } .cr .ok { color: var(--good); font-weight: 600; }
+@media (max-width: 560px) { .crow { grid-template-columns: 1fr 64px; gap: 6px 12px; } .crow .cbar { grid-column: 1 / -1; grid-row: 2; } .cr { grid-column: 1 / -1; text-align: left; } .hn { font-size: 36px !important; } .tiles { width: 100%; border-radius: 18px; } .me { flex-wrap: wrap; } .top > div:first-child { flex: 1 1 100%; } }
+.dstats { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } @media (max-width: 700px) { .dstats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+.sct td.nm, .edt td.nm, .edt td { white-space: nowrap; }
+.cg small[style*="display:block"] { display: block !important; }
+.sct td.good { color: var(--good); font-weight: 600; } .sct td.bad { color: var(--accent); font-weight: 600; } .sct td.warn { color: var(--warn); font-weight: 600; }
+.sct tr.tot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0; }
 /* ===== end dashboard look ===== */
 </style>
 </head>
@@ -256,14 +303,15 @@ a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-
 <div class="wrap">
   <header class="top">
     <div><h1>PM Review</h1><p id="sub">Loading the editors’ EODs…</p></div>
-    <div class="me"><button class="big soft" type="button" id="undobtn" hidden title="Undo a decision">↶ Undo <b id="undo-n" style="color:var(--muted)"></b></button><button class="big soft" type="button" id="mode" aria-pressed="false">Detailed view</button><button class="big ok" type="button" id="asgtop">+ Assign video</button><button class="big soft" type="button" id="addtop">+ Add</button><select id="pm" aria-label="Reviewing as"><option>Zayed</option><option>Arpon</option></select>
+    <div class="me"><button class="big soft" type="button" id="undobtn" hidden title="Undo a decision">↶ Undo <b id="undo-n" style="color:var(--muted)"></b></button><button class="seg" type="button" id="mode" aria-pressed="false" aria-label="Switch between simple and detailed view"><span>Simple</span><span>Detailed</span></button><button class="big ok" type="button" id="asgtop">+ Assign video</button><button class="big soft" type="button" id="addtop">+ Add</button><select id="pm" aria-label="Reviewing as"><option>Zayed</option><option>Arpon</option></select>
       <button class="icon" type="button" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button></div>
   </header>
   <div id="notice" hidden></div>
-  <div id="simple"><section class="cw" id="cw" aria-label="This month by client"></section><nav class="tiles" id="tiles" aria-label="Show"></nav>
-  <section class="list" id="list" aria-live="polite" style="margin-top:16px"></section></div>
+  <div id="simple"><section class="hero" id="hero" aria-live="polite"></section><nav class="tiles" id="tiles" aria-label="Show"></nav>
+  <section class="list" id="list" aria-live="polite"></section><section class="cs" id="cw" aria-label="Clients this week"></section></div>
   <div id="detail" hidden>
     <div class="dstats" id="dstats"></div>
+    <section class="dcard" id="dscore" aria-label="Editor scorecard"></section>
     <section class="dcard" id="ded" aria-label="By editor"></section>
     <section class="dcard cw" id="dcw" aria-label="Clients by week"></section>
     <section class="dcard"><div class="dbar"><div class="dpills" id="dpills" role="group" aria-label="Show"></div>
@@ -271,8 +319,8 @@ a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-
       <div class="dscroll"><table class="dt"><thead><tr><th>Content</th><th>Editor</th><th>Client</th><th>Editor's latest</th><th>Your last decision</th><th class="n">Revisions</th><th class="n">Waiting</th><th>Updated</th><th></th></tr></thead><tbody id="drows"></tbody></table></div></section>
     <section class="dcard" id="dbareCard" hidden><h2 style="font-size:13px">EODs without content names</h2><p class="hint">Approve approves every video of that day; Count lets you split approved and sent for revision. Ads EODs with only a count work the same way. Reviewed EODs leave this list.</p>
       <div class="dscroll"><table class="dt"><thead><tr><th>Date</th><th>Editor</th><th>Client</th><th class="n">Videos</th><th class="n">Approved</th><th class="n">Sent for revision</th><th></th></tr></thead><tbody id="dbare"></tbody></table></div></section>
+    <section class="dcard" id="sales" aria-label="Sales"></section>
   </div>
-  <section class="dcard" id="sales" aria-label="Sales"></section>
   <button class="more" type="button" id="addbtn">Add a revision or approval the editor didn’t report</button>
 </div>
 
@@ -558,7 +606,7 @@ function card(x) {
   if (x.state === 'err') return `<article class="card"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
     <div class="info" style="cursor:default"><h3>${esc(x.name)}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''} · ${nice(x.last)}<span class="tag late">Error</span></p><p class="errbox">${esc(x.err)}</p></div>
     <div class="acts"><button class="big ok" type="button" data-fix="${esc(x.k)}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(x.k)}">It’s fine</button></div></article>`;
-  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button>${vidA(x.link)}${x.last >= SYS_FROM && S.assigned && !S.assigned.has(x.k) ? `<button class="big soft" type="button" data-confirm="${esc(x.k)}">✓ Confirm video</button>` : ''}${S.qcd && S.qcd.has(x.k) ? '' : `<button class="big soft" type="button" data-qc="${esc(x.k)}">QC</button>`}${fixB('item', esc(x.k))}</div>`;
+  const acts = x.state === 'done' ? '' : `<div class="acts">${vidA(x.link, '▶ Watch')}${x.last >= SYS_FROM && S.assigned && !S.assigned.has(x.k) ? `<button class="big soft" type="button" data-confirm="${esc(x.k)}">✓ Confirm</button>` : ''}<button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><details class="km"><summary class="big soft" aria-label="More actions">⋯</summary><div class="kmenu">${S.qcd && S.qcd.has(x.k) ? '' : `<button class="big soft" type="button" data-qc="${esc(x.k)}">Mark QC checked</button>`}<button class="big soft" type="button" data-info="${esc(x.k)}">History</button>${fixB('item', esc(x.k))}</div></details></div>`;
   let panel = '';
   if (isOpen && S.panel === 'rev') panel = `<form class="panel" data-revk="${esc(x.k)}" autocomplete="off"><label for="rn-${esc(x.k)}" class="hint">What needs fixing? This becomes revision ${x.revs + 1}.</label>
       <textarea id="rn-${esc(x.k)}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
@@ -573,13 +621,14 @@ function card(x) {
     <button class="info" type="button" data-info="${esc(x.k)}" aria-expanded="${isOpen && S.panel === 'info'}"><h3>${esc(x.name)}${dots}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''}${tag}${lnk}</p></button>${isOpen ? '' : acts}${isOpen ? `<div style="grid-column:1/-1">${acts}</div>` : ''}${panel}</article>`;
 }
 function draw() {
-  const its = S.items; if (!['wait', 'work', 'back', 'done', 'err'].includes(S.view)) S.view = 'wait'; $('#cw').innerHTML = cwHtml();
+  const its = S.items; if (!['wait', 'work', 'back', 'done', 'err'].includes(S.view)) S.view = 'wait'; $('#cw').innerHTML = cwSimple();
   const bareErr = (S.bare || []).filter((b) => b.err);
   const sets = { err: its.filter((x) => x.state === 'err'), wait: its.filter((x) => x.state === 'wait'), work: its.filter((x) => x.state === 'work'), back: its.filter((x) => x.state === 'back'), done: its.filter((x) => x.thisMonth) };
   const bareWait = (S.bare || []).filter((b) => !b.rv && !b.err); const bareBack = (S.bare || []).filter((b) => b.rv && b.rv.rev);
   const extra = { err: bareErr.length, wait: bareWait.length, work: 0, back: bareBack.length, done: sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)) };
-  $('#tiles').innerHTML = [['wait', 'Waiting for you', 'w'], ['work', 'Ongoing', 'i'], ['back', 'Sent for revision', 's'], ['done', 'Approved this month', 'a'], ['err', 'Errors', 'e']]
+  $('#tiles').innerHTML = [['wait', 'To review', 'w'], ['work', 'Editing', 'i'], ['back', 'Sent back', 's'], ['err', 'Errors', 'e'], ['done', 'Approved', 'a']].filter(([k]) => k !== 'err' || sets.err.length + extra.err || S.view === 'err')
     .map(([k, l, c]) => `<button class="tile ${c}" type="button" data-view="${k}" aria-pressed="${S.view === k}"><b>${sets[k].length + extra[k]}</b><span>${l}</span></button>`).join('');
+  $('#hero').innerHTML = heroHtml(sets.wait.length + extra.wait, sets.err.length + extra.err, sets.wait);
   const list = [...sets[S.view]].sort((a, b) => (S.view === 'wait' ? String(a.last).localeCompare(String(b.last)) : String(b.last).localeCompare(String(a.last))));
   const shown = S.showAll ? list : list.slice(0, 12);
   const bareShown = S.view === 'wait' ? bareWait : S.view === 'back' ? bareBack : S.view === 'err' ? bareErr : [];
@@ -650,6 +699,30 @@ const vidsIn = (c, from, to) => { if (from <= HIST_TO) { let n = 0; for (let d =
 const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
 // Other work for a client in a date range (user, 8 Dec 2026: a small meter under the videos one). Same editor + name counts once.
 const otherIn = (c, a, b) => new Set((S.otherAll || []).filter((x) => x.date >= a && x.date <= b && (canon(CLIENTS, x.client) || x.client) === c).map((x) => `${who(x.editor)}|${vKey(x.name.replace(/^other works*[–-]s*/i, ''))}`)).size;
+// Simple view, top (redesign 22 Dec 2026): one big sentence saying what to do, and at most two alerts.
+function heroHtml(n, errs, wl) {
+  if (!S.at) return `<div class="hk">${S.busy ? 'Loading…' : ''}</div>`;
+  const old = wl.length ? Math.max(...wl.map((x) => daysAgo(x.lastEd ? x.lastEd.d : x.last))) : 0; const why = S.missN || 0;
+  const al = [errs ? `<button class="al" type="button" data-view="err"><b>${errs}</b> error${errs === 1 ? '' : 's'} to fix</button>` : '', why ? `<button class="al" type="button" data-gowhy><b>${why}</b> week${why === 1 ? '' : 's'} behind need${why === 1 ? 's' : ''} a reason</button>` : ''].join('');
+  return `<div class="hk">${new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h2 class="hn">${n ? `${n} video${n === 1 ? '' : 's'} to review` : 'All caught up'}</h2>
+    <p class="hs">${n ? (old >= 1 ? `The oldest has waited ${old} day${old === 1 ? '' : 's'}. Watch, then Approve or send a Revision.` : 'All sent today. Watch, then Approve or send a Revision.') : 'Nothing is waiting for you right now.'}</p>${al ? `<div class="als">${al}</div>` : ''}`; }
+// Simple view, bottom: one line per client for this week. Tap a line for the week's videos; a past week under target with no reason gets one button.
+function cwSimple() {
+  if (!S.at) { S.missN = 0; return ''; }
+  const ym = curYm() < FIRST_MONTH ? FIRST_MONTH : curYm(); const T = today(); const due = (want, x) => x && want && x.made < want && addD(x.R.mon, 2) <= T;
+  let missN = 0; let range = '';
+  const rows = CLIENTS.filter((c) => !NOTARGET.has(c)).map((c) => { const want = TARGETS[c] || 0;
+    const ws = cW(ym).map((R) => (R.from > T || R.to < DATA_FROM ? null : { R, made: vidsIn(c, R.from < DATA_FROM ? DATA_FROM : R.from, R.to > T ? T : R.to), now: T >= R.from && T <= R.to }));
+    const cur = ws.find((x) => x && x.now) || [...ws].reverse().find(Boolean); const miss = ws.filter((x) => due(want, x) && !whyFor(c, ym, x.R.w)); missN += miss.length;
+    if (cur && !range) range = `${shortDay(cur.R.mon)} – ${shortDay(cur.R.fri)}`;
+    return { c, want, cur, miss }; });
+  S.missN = missN;
+  const line = ({ c, want, cur, miss }) => { if (!cur) return ''; const made = cur.made; const pct = want ? Math.min(100, (made / want) * 100) : 0;
+    const st = !want ? '' : made >= want || !cur.now ? lv(made, want) : 'prog'; const m = miss[0];
+    const right = m ? `<button type="button" class="whyreq" data-behind="${esc(`${c}|${ym}|${m.R.w}|${m.made}|${want}`)}" title="Week ${m.R.w} ended under target (${m.made} of ${want}). Say why.">Add reason<b>Week ${m.R.w}: ${m.made}/${want}${miss.length > 1 ? ` +${miss.length - 1}` : ''}</b></button>`
+      : want ? (made >= want ? '<span class="ok">✓ Target hit</span>' : `<span class="mut">${want - made} to go</span>`) : '<span class="mut">no weekly target</span>';
+    return `<div class="crow" data-cell="${esc(`${c}|${cur.R.from}|${cur.R.to}|${cur.R.w}|${cur.R.mon}|${cur.R.fri}`)}" role="button" tabindex="0" aria-label="${esc(`${c}: ${made} of ${want || 'no target'} this week. Tap for the videos`)}"><span class="cn">${esc(c)}</span>${want ? `<span class="cbar ${st}"><i style="width:${pct}%"></i></span>` : '<span></span>'}<span class="cnum"><b>${made}</b>${want ? ` / ${want}` : ''}</span><span class="cr">${right}</span></div>`; };
+  return `<div class="csh"><h2>Clients this week</h2><span>${esc(range)} · tap a client to see its videos</span></div>${rows.map(line).join('')}`; }
 function cwHtml() {
   if (!S.at) return `<div class="cwh"><div><h2>Clients</h2><span>videos done / weekly target, week by week</span></div></div><p class="hint">${S.busy ? 'Loading the sheets…' : 'Shows once Google Drive is connected and the sheets load (see the note above).'}</p>`; // nothing loaded yet: no fake 0s or warnings
   const cm = S.cm || curYm(); const ym = cm < FIRST_MONTH ? FIRST_MONTH : cm > curYm() ? curYm() : cm; const T = today();
@@ -700,7 +773,7 @@ const DST = { err: ['Error, held', 'var(--accent)'], wait: ['Waiting for your re
 // "By editor" (user, 8 Dec 2026: "show me each editor did what in a table for the PM's review"): one row per editor for the chosen period;
 // click a row to see the contents behind the numbers. "Now" columns are the live state, the rest count what happened in the period.
 const dayShift = (k, n) => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-function edRange() { if (!S.edDay || S.edDay > today()) S.edDay = today(); return [S.edDay, S.edDay]; }
+function edRange() { if (!S.edDay || S.edDay > today()) { if (!S.at) return [today(), today()]; S.edDay = (S.eodAll || []).map((x) => x.date).filter((d) => d <= today()).sort().pop() || today(); } return [S.edDay, S.edDay]; } // opens on the last day anyone sent an EOD, not an empty today
 function edHtml() {
   if (!S.at) return '<h2 style="font-size:13px">By editor</h2><p class="hint">Loading…</p>';
   const [a, b] = edRange(); const inR = (d) => d && d >= a && d <= b;
@@ -772,8 +845,31 @@ function salesHtml() {
   return head(`<div class="edday" role="group" aria-label="Sales day"><button type="button" class="edstep" data-slstep="-1" aria-label="Previous day">‹</button><b>${esc(new Date(`${d}T12:00:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))}</b><button type="button" class="edstep" data-slstep="1" aria-label="Next day" ${d >= today() ? 'disabled' : ''}>›</button>${d < today() ? '<button type="button" class="dpill" data-sltoday>Today</button>' : ''}</div>`)
     + `<div class="dscroll"><table class="dt edt"><thead><tr><th>Salesperson</th><th>EOD that day</th>${SBOX.map(([, l]) => `<th class="n">${l}</th>`).join('')}<th class="n">To do now</th><th class="n">Missed EODs this month</th></tr></thead><tbody>${body}</tbody></table></div>
     <p class="hint" style="margin:6px 0 0">To do comes from their EODs: calls booked in the last 7 days, people with no answer for 2+ days to follow up, and people followed up 3+ times with no reply to drop. Click a name for the names, the to-do list and their notes.</p>`; }
+// Detail view (redesign 22 Dec 2026): the editor scorecard, the numbers a PM manages by, for the last 7 days or this month.
+function scoreHtml() {
+  if (!S.at) return '<h2>Editor scorecard</h2><p class="hint">Loading…</p>';
+  const P = S.scP === 'month' ? 'month' : 'week'; const T = today(); const a = P === 'month' ? `${T.slice(0, 8)}01` : dayShift(T, -6); const inR = (d) => d && d >= a && d <= T;
+  const work = []; for (let d = a; d < T; d = dayShift(d, 1)) if (new Date(`${d}T12:00:00`).getDay() !== 6) work.push(d); // Saturday is off; today's EOD isn't due yet
+  const rows = EDITORS.map((name) => { const mine = S.items.filter((x) => who(x.editor) === who(name)); const ok = mine.filter((x) => x.done && inR(x.done.d));
+    const smma = (S.bareAll || []).filter((x) => who(x.editor) === who(name) && x.rv && inR(x.rv.at));
+    const revs = mine.flatMap((x) => x.ev.filter((v) => v.kind === 'rev' && inR(v.d))); const rw = (S.revWork || []).filter((x) => who(x.editor) === who(name) && inR(x.date));
+    const days = ok.map((x) => Math.round((new Date(`${x.done.d}T12:00:00`) - new Date(`${okD(x)}T12:00:00`)) / 864e5)).filter((n) => n >= 0);
+    const eods = new Set((S.eodAll || []).filter((x) => who(x.editor) === who(name) && work.includes(x.date)).map((x) => x.date)).size;
+    return { name, ok: ok.length + sum(smma, (x) => x.rv.ok), okN: ok.length, clean: ok.filter((x) => !x.revs).length, sec: sum(ok, (x) => lenOfItem(x)), rev: revs.length + sum(smma, (x) => x.rv.rev) + sum(rw, (x) => x.n),
+      fault: revs.filter((v) => /^editor mistake/i.test(String(v.cause || ''))).length, dsum: sum(days, (n) => n), dn: days.length, eods,
+      miss: (S.linkMiss || []).filter((x) => who(x.editor) === who(name) && inR(x.date)).length, wait: mine.filter((x) => x.state === 'wait').length }; }).sort((x, y) => y.ok - x.ok || x.name.localeCompare(y.name));
+  const tot = rows.reduce((t, r) => { for (const k of ['ok', 'okN', 'clean', 'sec', 'rev', 'fault', 'dsum', 'dn', 'eods', 'miss', 'wait']) t[k] = (t[k] || 0) + r[k]; return t; }, { name: 'Team' });
+  const pctC = (r) => (r.okN ? Math.round((r.clean / r.okN) * 100) : null); const turn = (r) => (r.dn ? r.dsum / r.dn : null);
+  const td = (v, cls = '') => `<td class="n ${cls}">${v}</td>`;
+  const tr = (r, team) => { const p = pctC(r); const t = turn(r); const need = team ? work.length * EDITORS.length : work.length;
+    return `<tr class="${team ? 'tot' : ''}"><td class="nm">${esc(r.name)}</td>${td(r.ok || '<span class="z">0</span>')}${td(r.sec ? (r.sec >= 3600 ? `${Math.floor(r.sec / 3600)}:${pad(Math.floor((r.sec % 3600) / 60))}:${pad(r.sec % 60)}` : `${Math.floor(r.sec / 60)}:${pad(r.sec % 60)}`) : '<span class="z">–</span>')}${td(p == null ? '<span class="z">–</span>' : `${p}%`, p == null ? '' : p >= 85 ? 'good' : p < 60 ? 'bad' : 'warn')}${td(r.rev || '<span class="z">0</span>')}${td(r.fault || '<span class="z">0</span>', r.fault ? 'bad' : '')}${td(t == null ? '<span class="z">–</span>' : `${t.toFixed(1)} d`, t != null && t > 2 ? 'warn' : '')}${td(`${r.eods} / ${need}`, r.eods < need ? 'bad' : 'good')}${td(r.miss || '<span class="z">0</span>', r.miss ? 'bad' : '')}</tr>`; };
+  return `<div class="edhead"><h2 style="margin:0">Editor scorecard <span class="hint">· ${P === 'week' ? 'last 7 days' : 'this month'} · sorted by approved videos</span></h2>
+    <div class="dpills" role="group" aria-label="Period"><button type="button" class="dpill" data-scp="week" aria-pressed="${P === 'week'}">Last 7 days</button><button type="button" class="dpill" data-scp="month" aria-pressed="${P === 'month'}">This month</button></div></div>
+    <div class="dscroll"><table class="dt sct"><thead><tr><th>Editor</th><th class="n">Approved</th><th class="n" title="Total length of the approved videos (min:sec)">Length</th><th class="n" title="Approved with no revision">First-time OK</th><th class="n">Revisions</th><th class="n" title="Revisions caused by an editor mistake">Mistakes</th><th class="n" title="Days from first sent to approved">Days to OK</th><th class="n" title="Working days with an EOD (Saturday off, today not counted)">EODs</th><th class="n" title="Videos sent without a link">No link</th></tr></thead>
+    <tbody>${rows.map((r) => tr(r)).join('')}${tr(tot, true)}</tbody></table></div>
+    <p class="hint" style="margin:8px 0 0">Green is good, red needs a talk. First-time OK = approved with no revision (85%+ green, under 60% red). Days to OK = from the first send to your approval. Length = total minutes of approved video.</p>`; }
 function drawDetail() {
-  $('#ded').innerHTML = edHtml();
+  $('#dscore').innerHTML = scoreHtml(); $('#ded').innerHTML = edHtml();
   const its = S.items; const n = (f) => its.filter(f).length;
   const sets = { err: (x) => x.state === 'err', wait: (x) => x.state === 'wait', work: (x) => x.state === 'work', back: (x) => x.state === 'back', done: (x) => x.state === 'done', all: () => true }; $('#dcw').innerHTML = cwHtml();
   $('#dstats').innerHTML = [[n(sets.wait) + (S.bare || []).filter((b) => !b.rv && !b.err).length, 'Waiting for your review', 'hot'], [n(sets.work), 'Ongoing, editor still working'], [n((x) => x.state === 'back') + (S.bare || []).filter((b) => b.rv && b.rv.rev).length, 'Sent for revision, editor fixing'], [n((x) => x.thisMonth) + sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)), 'Approved this month'], [sum(its, (x) => x.revs), 'Revisions logged'], [its.length, 'Videos tracked']]
@@ -803,7 +899,7 @@ function drawDetail() {
 const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
   $('#sales').innerHTML = salesHtml();
-  $('#mode').textContent = det ? 'Simple view' : 'Detailed view'; $('#mode').setAttribute('aria-pressed', String(det)); if (det) drawDetail(); else draw(); }
+   $('#mode').setAttribute('aria-pressed', String(det)); if (det) drawDetail(); else draw(); }
 function formLink({ editor, client, name, result, round, note, cause, other, by, date }) {
   if (result === 'revision' && by) other = [by === 'client' ? 'Asked by: Client' : 'Asked by: Internal QC', other].filter(Boolean).join(' · ');
   const u = new URLSearchParams({ usp: 'pp_url' }); const set = (k, v) => { if (v !== '' && v != null) u.set(`entry.${F[k]}`, v); };
@@ -851,6 +947,7 @@ async function load() {
 }
 
 const find = (k) => S.items.find((x) => x.k === k);
+document.addEventListener('click', (e) => { document.querySelectorAll('details.km[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.kmenu button, .kmenu a')) d.open = false; }); });
 document.addEventListener('click', (e) => { if (e.target.closest('[data-edit]')) S.editAt = Date.now(); });
 window.addEventListener('focus', () => { if (!S.editAt || Date.now() - S.editAt < 3000) return; S.editAt = 0; toast('Checking for your fix…'); setTimeout(load, 1500); });
 document.addEventListener('click', (e) => {
@@ -903,6 +1000,8 @@ document.addEventListener('click', (e) => {
   if (t.dataset.rev) { S.open = t.dataset.rev; S.panel = 'rev'; draw(); const i = document.getElementById(`rn-${S.open}`); if (i) i.focus(); return; }
   if (t.matches('[data-close-card]')) { S.open = null; draw(); return; }
   if (t.id === 'showall') { S.showAll = true; draw(); return; }
+  if (t.matches('[data-gowhy]')) { $('#cw').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.dataset.scp) { S.scP = t.dataset.scp; render(); return; }
   if (t.id === 'refresh') { load(); return; }
   if (t.dataset.bare != null && (S.bare[Number(t.dataset.bare)] || {}).err) { const b = S.bare[Number(t.dataset.bare)]; if (!b) return; const f = $('#addform'); f.reset(); syncNote();
     f.editor.value = canon(EDITORS, b.editor) || EDITORS[0]; f.client.value = canon(CLIENTS, String(b.client).split(/\s*,\s*/)[0]) || CLIENTS[0]; $('#add').showModal(); f.name.focus(); return; }
