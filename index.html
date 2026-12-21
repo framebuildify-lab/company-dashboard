@@ -278,7 +278,42 @@ a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-
 details.km { position: relative; } details.km > summary { list-style: none; cursor: pointer; padding: 8px 13px; font-size: 16px; line-height: 1; } details.km > summary::-webkit-details-marker { display: none; }
 .kmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 4; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; display: grid; gap: 2px; min-width: 200px; box-shadow: 0 18px 40px rgba(0, 0, 0, .28); }
 .kmenu .big, .kmenu a.big { justify-content: flex-start; border: 0 !important; width: 100%; border-radius: 10px; background: none; } .kmenu .big:hover { background: var(--panel); }
-.kmenu .big.del { color: var(--accent); } .kmenu .big.del::after { content: ' Delete'; font-weight: 600; }
+.kmenu .big.del { color: var(--accent); }
+/* One job at a time (22 Dec 2026) */
+#simple #tiles, #simple #list, #simple #cw, .wrap:not(.wide) #addbtn { display: none !important; }
+#simple .hero { max-width: 680px; width: 100%; margin: 0 auto; padding-top: 4px; }
+.fx-steps { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-steps li { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px 5px 6px; font-size: 13px; color: var(--ink2); font-weight: 600; }
+.fx-steps li b { min-width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; background: var(--panel); color: var(--ink); font: 700 14px var(--display); padding: 0 7px; }
+.fx-steps li.now { border-color: var(--accent); color: var(--ink); } .fx-steps li.now b { background: var(--accent); color: #fff; }
+.fx-steps li.done { opacity: .55; } .fx-steps li.done b { background: var(--good-bg); color: var(--good); }
+.fx { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 28px 28px 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, .18); }
+.fx-k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.fx-t { font: 700 34px/1.08 var(--display) !important; margin-top: 8px; word-break: break-word; }
+.fx-m { display: flex; gap: 12px; align-items: center; margin: 14px 0 0; color: var(--ink2); font-size: 14.5px; line-height: 1.5; } .fx-m b { color: var(--ink); }
+.fx-m2 { display: block; }
+.fx-av { width: 40px; height: 40px; font-size: 16px; }
+.fx-warn { color: var(--warn); font-weight: 600; }
+.fx-watch { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; padding: 16px; border-radius: 16px; background: var(--panel); color: var(--ink) !important; font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid var(--line); }
+.fx-watch:hover { border-color: var(--ink2); }
+.fx-nolink { margin-top: 20px; padding: 14px 16px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--warn) 55%, var(--line)); color: var(--warn); font-size: 14px; }
+.fx-err { margin: 16px 0 0; padding: 14px 16px; border-radius: 16px; background: var(--bad-bg); color: var(--accent); font-weight: 600; }
+.fx-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.fx-btns > :only-child { grid-column: 1 / -1; }
+.fx-ok, .fx-no, .fx-soft { border: 0; border-radius: 16px; padding: 18px 16px; font: 700 18px var(--body); cursor: pointer; }
+.fx-ok { background: var(--good); color: #fff; } .fx-ok:hover { filter: brightness(1.07); }
+.fx-no { background: var(--surface); color: var(--accent); border: 2px solid color-mix(in srgb, var(--accent) 55%, var(--line)); } .fx-no:hover { background: var(--bad-bg); }
+.fx-soft { background: var(--panel); color: var(--ink); }
+.fx-low { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; } .fx-low > span { display: inline-flex; gap: 14px; align-items: center; }
+.fx-skip, .fx-link { background: none; border: 0; color: var(--muted); font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 6px 0; } .fx-skip:hover, .fx-link:hover { color: var(--ink); }
+.fx-low details.km > summary { padding: 6px 0; font-size: 13.5px; }
+.fx-form { border-top: 0; padding-top: 6px; margin-top: 16px; } .fx-form label[for] { font-weight: 700; font-size: 15px; } .fx-form textarea { font-size: 15px; min-height: 90px; }
+.lab2 { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+.fx-done { text-align: center; } .fx-done h3 { font: 700 26px var(--display) !important; margin-top: 8px; } .fx-done p { color: var(--ink2); }
+.fx-next { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; color: var(--muted); font-size: 13px; padding: 0 6px; }
+.fx-next > span { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; } .fx-next ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fx-next li { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--ink2); } .fx-next li small { color: var(--muted); margin-left: 4px; font-size: 11.5px; } .fx-next em { font-style: normal; }
+@media (max-width: 560px) { .fx { padding: 22px 18px 14px; border-radius: 18px; } .fx-t { font-size: 28px !important; } .fx-btns { grid-template-columns: 1fr; } } .kmenu .big.del::after { content: ' Delete'; font-weight: 600; }
 .cs { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
 .cs:empty { display: none; }
 .csh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; } .csh span { font-size: 12px; color: var(--muted); }
@@ -628,7 +663,7 @@ function draw() {
   const extra = { err: bareErr.length, wait: bareWait.length, work: 0, back: bareBack.length, done: sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)) };
   $('#tiles').innerHTML = [['wait', 'To review', 'w'], ['work', 'Editing', 'i'], ['back', 'Sent back', 's'], ['err', 'Errors', 'e'], ['done', 'Approved', 'a']].filter(([k]) => k !== 'err' || sets.err.length + extra.err || S.view === 'err')
     .map(([k, l, c]) => `<button class="tile ${c}" type="button" data-view="${k}" aria-pressed="${S.view === k}"><b>${sets[k].length + extra[k]}</b><span>${l}</span></button>`).join('');
-  $('#hero').innerHTML = heroHtml(sets.wait.length + extra.wait, sets.err.length + extra.err, sets.wait);
+  $('#hero').innerHTML = focusHtml(); // simple view = one job at a time (user, 22 Dec 2026); the lists below stay hidden
   const list = [...sets[S.view]].sort((a, b) => (S.view === 'wait' ? String(a.last).localeCompare(String(b.last)) : String(b.last).localeCompare(String(a.last))));
   const shown = S.showAll ? list : list.slice(0, 12);
   const bareShown = S.view === 'wait' ? bareWait : S.view === 'back' ? bareBack : S.view === 'err' ? bareErr : [];
@@ -699,7 +734,61 @@ const vidsIn = (c, from, to) => { if (from <= HIST_TO) { let n = 0; for (let d =
 const lv = (made, want) => (!want ? '' : made > want ? 'over' : made >= want ? 'hit' : made >= want / 2 ? 'mid' : 'low');
 // Other work for a client in a date range (user, 8 Dec 2026: a small meter under the videos one). Same editor + name counts once.
 const otherIn = (c, a, b) => new Set((S.otherAll || []).filter((x) => x.date >= a && x.date <= b && (canon(CLIENTS, x.client) || x.client) === c).map((x) => `${who(x.editor)}|${vKey(x.name.replace(/^other works*[–-]s*/i, ''))}`)).size;
-// Simple view, top (redesign 22 Dec 2026): one big sentence saying what to do, and at most two alerts.
+// Simple view (user, 22 Dec 2026: "make it very easy to operate"): no tabs, no lists. One job on screen at a time, oldest first:
+// review a video, then check an EOD with only a count, then fix a mistake, then explain a week that ended under target.
+// Two big buttons per job; "Skip for now" moves to the next. Everything else lives in the detailed view.
+function missList() { const ym = curYm() < FIRST_MONTH ? FIRST_MONTH : curYm(); const T = today(); const out = [];
+  CLIENTS.filter((c) => !NOTARGET.has(c)).forEach((c) => { const want = TARGETS[c] || 0; if (!want) return;
+    cW(ym).forEach((R) => { if (R.from > T || R.to < DATA_FROM || addD(R.mon, 2) > T) return; const made = vidsIn(c, R.from < DATA_FROM ? DATA_FROM : R.from, R.to > T ? T : R.to);
+      if (made < want && !whyFor(c, ym, R.w)) out.push({ c, ym, w: R.w, made, want, R }); }); });
+  return out; }
+function focusTasks() { const its = S.items || []; const T = [];
+  its.filter((x) => x.state === 'wait' && !S.pend[x.k]).sort((a, b) => String((a.lastEd || {}).d || a.last).localeCompare(String((b.lastEd || {}).d || b.last))).forEach((x) => T.push({ kind: 'rev', key: x.k, x }));
+  (S.bare || []).forEach((b, i) => { if (!b.rv && !b.err) T.push({ kind: 'bare', key: b.k, b, i }); });
+  its.filter((x) => x.state === 'err').forEach((x) => T.push({ kind: 'err', key: x.k, x }));
+  (S.bare || []).forEach((b, i) => { if (b.err) T.push({ kind: 'berr', key: b.k, b, i }); });
+  missList().forEach((m) => T.push({ kind: 'why', key: `why|${m.c}|${m.ym}|${m.w}`, m }));
+  return T; }
+const fGroup = (t) => (t.kind === 'rev' || t.kind === 'bare' ? 'rev' : t.kind === 'why' ? 'why' : 'fix');
+function fLabel(t) { if (t.kind === 'rev') return `${esc(t.x.name)} <small>${esc(t.x.editor)}</small>`; if (t.kind === 'bare') return `${t.b.videos} video${t.b.videos === 1 ? '' : 's'} <small>${esc(t.b.editor)}</small>`;
+  if (t.kind === 'why') return `${esc(t.m.c)} <small>week ${t.m.w}</small>`; return `Fix: ${esc(t.x ? t.x.name : `${t.b.videos} videos`)} <small>${esc((t.x || t.b).editor)}</small>`; }
+function focusHtml() {
+  if (!S.at) return `<div class="hk">${S.busy ? 'Loading…' : ''}</div>`;
+  S.skip = S.skip || new Set(); const all = focusTasks(); let left = all.filter((t) => !S.skip.has(t.key)); if (!left.length && all.length) { S.skip.clear(); left = all; }
+  const n = { rev: 0, fix: 0, why: 0 }; all.forEach((t) => { n[fGroup(t)] += 1; }); const t = left[0]; const g = t ? fGroup(t) : '';
+  const steps = [['rev', 'Review videos'], ['fix', 'Fix mistakes'], ['why', 'Explain late weeks']].map(([k, l]) => `<li class="${n[k] ? '' : 'done'}${g === k ? ' now' : ''}"><b>${n[k] || '✓'}</b><span>${l}</span></li>`).join('');
+  const top = `<div class="hk">${new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h2 class="hn">${all.length ? `${all.length} thing${all.length === 1 ? '' : 's'} to do` : 'All done'}</h2><ol class="fx-steps">${steps}</ol>`;
+  if (!t) return `${top}<div class="fx fx-done">${EMPTY}<h3>Nothing left to do</h3><p>New videos appear here by themselves. To give an editor a new video, press <b>+ Assign video</b> at the top.</p></div>`;
+  const skip = `<button class="fx-skip" type="button" data-skip="${esc(t.key)}">Skip for now →</button>`; let body = '';
+  if (t.kind === 'rev') { const x = t.x; const k = esc(x.k); const w = daysAgo(x.lastEd ? x.lastEd.d : x.last); const first = String(x.editor || '').split(' ')[0];
+    const form = S.open === x.k && S.panel === 'rev' ? `<form class="panel fx-form" data-revk="${k}" autocomplete="off"><label for="rn-${k}">What needs to change?</label>
+      <textarea id="rn-${k}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
+      <div class="lab2">Whose fault?</div><div class="chips" role="radiogroup" aria-label="Cause">${CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>
+      <div class="lab2">Who found it?</div>${byChips()}
+      <div class="fx-btns"><button class="fx-no" type="submit">↺ Send back to ${esc(first)}</button><button class="fx-soft" type="button" data-close-card>Cancel</button></div></form>` : '';
+    const unasg = x.last >= SYS_FROM && S.assigned && !S.assigned.has(x.k);
+    body = `<div class="fx-k">Review this video</div><h3 class="fx-t">${esc(x.name)}</h3>
+      <p class="fx-m"><span class="av fx-av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span><span><b>${esc(x.editor)}</b> made it for <b>${esc(x.client || 'no client')}</b><br>${w === 0 ? 'Sent today' : `Waiting ${w} day${w === 1 ? '' : 's'}`}${x.revs ? ` · changed ${x.revs} time${x.revs === 1 ? '' : 's'} already` : ''}${unasg ? ' · <span class="fx-warn">you never assigned this one</span>' : ''}</span></p>
+      ${x.link ? `<a class="fx-watch" href="${esc(x.link)}" target="_blank" rel="noopener">▶ Watch the video</a>` : `<div class="fx-nolink">${esc(first)} didn’t send a link. Ask for it, or approve if you’ve already seen it.</div>`}
+      ${form || `<div class="fx-btns"><button class="fx-ok" type="button" data-ok="${k}">✓ Approve</button><button class="fx-no" type="button" data-rev="${k}">↺ Needs changes</button></div>`}
+      <div class="fx-low">${skip}<span>${unasg ? `<button class="fx-link" type="button" data-confirm="${k}">Confirm it’s a real video</button>` : ''}<details class="km"><summary class="fx-link" aria-label="More actions">More ▾</summary><div class="kmenu">${S.qcd && S.qcd.has(x.k) ? '' : `<button class="big soft" type="button" data-qc="${k}">Mark QC checked</button>`}${fixB('item', k)}</div></details></span></div>`; }
+  else if (t.kind === 'bare') { const b = t.b;
+    body = `<div class="fx-k">Check this EOD</div><h3 class="fx-t">${b.videos} video${b.videos === 1 ? '' : 's'} reported</h3>
+      <p class="fx-m"><span class="av fx-av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span><span><b>${esc(b.editor)}</b> for <b>${esc(b.client || 'no client')}</b> on ${nice(b.date)}<br>No video names were written, so you approve them as a number.</span></p>
+      ${b.folder ? `<a class="fx-watch" href="${esc(b.folder)}" target="_blank" rel="noopener">📁 Open the folder</a>` : ''}
+      <div class="fx-btns"><button class="fx-ok" type="button" data-bareok="${t.i}">✓ Approve all ${b.videos}</button><button class="fx-no" type="button" data-bare="${t.i}">Some need changes</button></div><div class="fx-low">${skip}</div>`; }
+  else if (t.kind === 'err' || t.kind === 'berr') { const x = t.x || t.b; const k = esc(t.key);
+    body = `<div class="fx-k">Fix this mistake</div><h3 class="fx-t">${t.x ? esc(x.name) : `${x.videos} video${x.videos === 1 ? '' : 's'} reported`}</h3>
+      <p class="fx-m"><span class="av fx-av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span><span><b>${esc(x.editor)}</b> · ${nice(t.x ? x.last : x.date)}</span></p>
+      <p class="fx-err">${esc(x.err)}</p>
+      <div class="fx-btns">${t.x ? `<button class="fx-ok" type="button" data-fix="${k}">Fix it</button>` : `<button class="fx-ok" type="button" data-bare="${t.i}">Fix it</button>`}<button class="fx-soft" type="button" data-errok="${k}">It’s fine, leave it</button></div><div class="fx-low">${skip}</div>`; }
+  else { const m = t.m;
+    body = `<div class="fx-k">Explain a late week</div><h3 class="fx-t">${esc(m.c)}</h3>
+      <p class="fx-m fx-m2">Week ${m.w} (${shortDay(m.R.mon)} – ${shortDay(m.R.fri)}): <b>${m.made} of ${m.want}</b> videos done. Write one line on why it was behind.</p>
+      <div class="fx-btns"><button class="fx-ok" type="button" data-behind="${esc(`${m.c}|${m.ym}|${m.w}|${m.made}|${m.want}`)}">Write the reason</button></div><div class="fx-low">${skip}</div>`; }
+  const next = left.slice(1, 4).map((u) => `<li>${fLabel(u)}</li>`).join('');
+  return `${top}<div class="fx">${body}</div>${next ? `<div class="fx-next"><span>Up next</span><ol>${next}</ol>${left.length > 4 ? `<em>and ${left.length - 4} more</em>` : ''}</div>` : ''}`; }
+// (kept for reference) the earlier one-sentence top.
 function heroHtml(n, errs, wl) {
   if (!S.at) return `<div class="hk">${S.busy ? 'Loading…' : ''}</div>`;
   const old = wl.length ? Math.max(...wl.map((x) => daysAgo(x.lastEd ? x.lastEd.d : x.last))) : 0; const why = S.missN || 0;
@@ -941,7 +1030,7 @@ async function load() {
     S.sales = await readSheet(mcp, SALES_SHEET).then((rs) => rs.map((r) => ({ person: r.txt('your name'), date: day(r.get('date')) || day(r.stamp), dms: r.txt('new people dmed'), fu: r.txt('followed up'), rep: r.txt('replied'), calls: r.txt('calls booked'), dropped: r.txt('dropped'), notes: r.txt('problems'), edit: editOk(r.txt('edit link')) })).filter((r) => r.person && r.date)).catch(() => null);
     if (mcp === 'csv' && !eods.length) throw { code: 'csv-empty' };
     build(eods, await readSheet(mcp, SHEETS.input)); S.at = Date.now(); n.hidden = true;
-    $('#sub').textContent = `Updated ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })} · tap a video for its details`;
+    $('#sub').textContent = `Updated ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}`;
   } catch (e) { n.hidden = false; n.className = 'notice'; n.innerHTML = mcp === 'csv' ? '<b>The sheets could not be loaded here.</b> Open the live page instead: <a href="https://framebuildify-lab.github.io/company-dashboard/" target="_blank" rel="noopener">framebuildify-lab.github.io/company-dashboard</a>' : '<b>The sheets could not be opened.</b> Check that Google Drive is connected with the account the sheets were shared with, then tap refresh.'; }
   S.busy = false; $('#refresh').classList.remove('spin'); undoDraw(); render();
 }
@@ -966,7 +1055,7 @@ document.addEventListener('click', (e) => {
     $('#wv-edit').dataset.behind = t.dataset.whyview; $('#whyv').showModal(); return; }
   if (t.dataset.behind) { if ($('#whyv').open) $('#whyv').close(); const [c, ym, w, made, want] = t.dataset.behind.split('|'); S.whyKey = { c, ym, w };
     $('#y-t').textContent = `Why is ${c} behind?`; $('#y-s').textContent = `Week ${w} · ${made} of ${want} videos done so far`; const f = $('#whyform'); f.reset(); const old = whyFor(c, ym, Number(w)); if (old) f.why.value = old.why; $('#why').showModal(); f.why.focus(); return; }
-  if (t.dataset.fix || t.dataset.fixdel) { const [kind, ref] = (t.dataset.fix || t.dataset.fixdel).split('|'); const x = kind === 'bare' ? S.bare[Number(ref)] : find(t.dataset.fix ? t.dataset.fix.slice(5) : t.dataset.fixdel.slice(5));
+  if ((t.dataset.fix && /^(item|bare)\|/.test(t.dataset.fix)) || t.dataset.fixdel) { const [kind, ref] = (t.dataset.fix || t.dataset.fixdel).split('|'); const x = kind === 'bare' ? S.bare[Number(ref)] : find(t.dataset.fix ? t.dataset.fix.slice(5) : t.dataset.fixdel.slice(5));
     if (!x) return; S.fixT = { kind, x }; const f = $('#fixform'); const opts = (cur) => [...new Set([cur, ...CLIENTS].filter(Boolean))].map((c) => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
     $('#f-t').textContent = kind === 'bare' ? 'Fix this EOD' : 'Fix this content'; $('#f-s').textContent = `${x.editor} · ${kind === 'bare' ? nice(x.date) : x.name}`;
     $('#f-fields').innerHTML = kind === 'bare'
@@ -1000,6 +1089,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.rev) { S.open = t.dataset.rev; S.panel = 'rev'; draw(); const i = document.getElementById(`rn-${S.open}`); if (i) i.focus(); return; }
   if (t.matches('[data-close-card]')) { S.open = null; draw(); return; }
   if (t.id === 'showall') { S.showAll = true; draw(); return; }
+  if (t.dataset.skip) { S.skip = S.skip || new Set(); S.skip.add(t.dataset.skip); S.open = null; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (t.matches('[data-gowhy]')) { $('#cw').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (t.dataset.scp) { S.scP = t.dataset.scp; render(); return; }
   if (t.id === 'refresh') { load(); return; }
