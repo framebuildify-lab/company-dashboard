@@ -256,7 +256,7 @@ a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-
 <div class="wrap">
   <header class="top">
     <div><h1>PM Review</h1><p id="sub">Loading the editors’ EODs…</p></div>
-    <div class="me"><button class="big soft" type="button" id="undobtn" hidden title="Undo a decision">↶ Undo <b id="undo-n" style="color:var(--muted)"></b></button><button class="big soft" type="button" id="mode" aria-pressed="false">Detailed view</button><button class="big ok" type="button" id="addtop">+ Add</button><select id="pm" aria-label="Reviewing as"><option>Zayed</option><option>Arpon</option></select>
+    <div class="me"><button class="big soft" type="button" id="undobtn" hidden title="Undo a decision">↶ Undo <b id="undo-n" style="color:var(--muted)"></b></button><button class="big soft" type="button" id="mode" aria-pressed="false">Detailed view</button><button class="big ok" type="button" id="asgtop">+ Assign video</button><button class="big soft" type="button" id="addtop">+ Add</button><select id="pm" aria-label="Reviewing as"><option>Zayed</option><option>Arpon</option></select>
       <button class="icon" type="button" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button></div>
   </header>
   <div id="notice" hidden></div>
@@ -295,10 +295,20 @@ a.big, a.sb { text-decoration: none; color: var(--ink); } .slx h4 a.sb { margin-
   <div class="chips" role="radiogroup" aria-label="Cause" id="b-causes"></div><div id="b-byw"></div>
   <div class="row"><button class="big ok" type="submit">Save</button><button class="big soft" type="button" data-close>Cancel</button></div>
 </form></dialog>
+<dialog id="asg" aria-labelledby="g-t"><form class="dlg" id="asgform" autocomplete="off">
+  <h2 id="g-t" style="font-size:16px">Assign a video</h2><p class="hint">It shows in the editor's EOD list within 10 minutes.</p>
+  <label for="g-ed">Editor<select id="g-ed" name="editor"></select></label>
+  <label for="g-cl">Client<select id="g-cl" name="client"></select></label>
+  <label for="g-name">Video name<input id="g-name" name="name" required maxlength="100" placeholder="e.g. Revora 33"></label>
+  <label for="g-parts">How many videos (a series or batch)<input id="g-parts" name="parts" type="number" min="1" max="30" step="1" value="1" inputmode="numeric"></label>
+  <p class="hint">More than 1 makes "Name #1", "Name #2"… each counted on its own.</p>
+  <div class="row"><button class="big ok" type="submit">Assign</button><button class="big soft" type="button" data-close>Cancel</button></div>
+</form></dialog>
 <dialog id="lend" aria-labelledby="l-t"><form class="dlg" id="lenform" autocomplete="off">
   <h2 id="l-t" style="font-size:16px">Approve</h2><p class="hint" id="l-s"></p>
   <label style="display:block;margin:10px 0 4px;font-weight:600">Final video length</label>
   <input name="len" required placeholder="1:20 or 1 min 20 sec" style="width:100%;padding:9px 10px;font:inherit;border:1px solid var(--line, #ccc);border-radius:8px">
+  <label id="l-dw" style="display:block;margin:10px 0 4px;font-weight:600">Approved on<input name="d" type="date" style="width:100%;padding:9px 10px;font:inherit;border:1px solid var(--line, #ccc);border-radius:8px"></label>
   <p class="hint" id="l-err" style="color:var(--accent);min-height:1em"></p>
   <div class="row"><button class="big ok" type="submit" id="l-go">Approve</button><button class="big soft" type="button" data-close>Cancel</button></div>
 </form></dialog>
@@ -328,7 +338,10 @@ const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScLaL3_wgJmIq2gEssljmw7rg
 const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 1416180093, name: 325503319, result: 2094603367, round: 506462524, notes: 1322960637, cause: 2030159497, other: 15658426 };
 const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy', 'Kazi Hasan Islam'];
 let CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
-const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision' };
+const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision', assign: 'Assigned – new video', qc: 'QC checked' };
+// New video system (22 Dec 2026): the PM assigns each video here; it then shows in that editor's EOD dropdown (video-system.gs).
+const SYS_FROM = '2026-12-23'; const ASSIGN_RE = /^assigned/i; const QC_RE = /^qc checked/i; const MAX_LEN = 15 * 60;
+const parenC = (n) => { const m = String(n || '').match(/\(([^)]+)\)\s*$/); return m ? canon(CLIENTS, m[1].trim()) || '' : ''; };
 const BYS = [['internal', 'Found in my QC'], ['client', 'Client sent it back']];
 const byChips = (id) => `<div class="chips" role="radiogroup" aria-label="Who found it"${id ? ` id="${id}"` : ''}>${BYS.map(([v, t], i) => `<label><input type="radio" name="by" value="${v}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const CAUSES = [['Editor mistake', 'Editor mistake – quality issue, skipped the brief or the PM Loom summary, didn\'t update the PM'], ['Client change', 'Client change – the client changed it, not a team error'], ['Unclear brief', 'Unclear brief – PM, editor or senior editor misread the brief']];
@@ -474,9 +487,10 @@ function build(eods, input) {
     const fk = `bare|${who(editor)}|${date}|${vKey(r0.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean).join(', '))}`; const bfx = fixOf(fk);
     if (bfx && bfx.del && !(bfx._at && stampKey(r0.stamp) > bfx._at)) continue; // a delete removes what was sent before it, not a later resend
     if (bfx) r = { ...r0, get: (q) => (q === 'videos finished' && bfx.v != null ? bfx.v : r0.get(q)), txt: (q) => (q === 'clients you worked on' && bfx.c ? bfx.c : r0.txt(q)) }; const edit = editOk(r.txt('edit link')); const clients = r.txt('clients you worked on').split(/\s*,\s*/).filter(Boolean);
+    if (!clients.length) for (const c of eodLines(r, 'content')) { const pc = parenC(c.name); if (pc && !clients.includes(pc)) clients.push(pc); } // new forms: the client is in the picked video "Name (Client)"
     if (editor) S.eodAll.push({ editor: canon(EDITORS, editor) || editor, date });
     for (const cl of eodLines(r, 'content')) { const nm = cl.name; if (nm && OTHER_RE.test(nm) && clients.length === 1) S.otherAll.push({ date, client: clients[0], editor, name: nm }); }
-    const named = eodLines(r, 'content').map((c) => ({ name: c.name, status: c.st, link: linkOk(c.link) })).filter((c) => c.name && !OTHER_RE.test(c.name));
+    const named = eodLines(r, 'content').filter((c) => !/^\(no open videos/i.test(c.name)).map((c) => (/revision|fixed/i.test(c.st) ? { name: c.name, status: 'Revision fixed – sent to PM', rev: true, link: linkOk(c.link) } : { name: c.name, status: c.st, link: linkOk(c.link) })).filter((c) => c.name && !OTHER_RE.test(c.name));
     // Revision 1-3 (8 Dec 2026): a revision worked on today; not a new video, so it never adds to the day's video count.
     const revs = eodLines(r, 'revision').map((c) => ({ name: c.name, st: c.st, link: linkOk(c.link) })).filter((c) => c.name && !OTHER_RE.test(c.name)).map((c) => ({ name: c.name, status: /sent|fixed/i.test(c.st) ? 'Revision fixed – sent to PM' : 'Fixing a revision', rev: true, link: c.link }));
     const folder = linkOk(r.txt("link to today's full folder"));
@@ -494,13 +508,17 @@ function build(eods, input) {
     for (const c0 of named) { const ik = `item|${who(editor)}|${vKey(c0.name)}`; const ifx = fixOf(ik); if (ifx && ifx.del) continue; const c = ifx && ifx.n ? { ...c0, name: ifx.n } : c0;
       const e = at(editor, c.name); e.fk = e.fk || ik; if (ifx) { e.fixed = true; if (ifx.c) e.fixC = ifx.c; } if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on', edit, link: c.link, nolink: !c.link && !/^(still working|started today)$/i.test(c.status || '') && date >= LINKS_FROM }); }
   }
-  const seen = new Set(); const batches = [];
+  const seen = new Set(); const batches = []; S.assigned = new Set(); S.qcd = new Map(); const stk = {};
   S.pmRows = input.map((r) => ({ editor: r.txt('editor'), name: r.txt('content name'), result: r.txt('result'), date: day(r.get('date')) || day(r.stamp) }));
   for (const r of input) { if ((day(r.get('date')) || day(r.stamp)) < DATA_FROM) continue;
     const editor = r.txt('editor'); const name = r.txt('content name');
     if (FIX_RE.test(name)) continue;
     if (editor && name && OTHER_RE.test(name) && !/^undo/i.test(r.txt('result')) && r.txt('client')) S.otherAll.push({ date: day(r.get('date')) || day(r.stamp), client: r.txt('client'), editor, name });
     if (!editor || !name || OTHER_RE.test(name) || FIX_RE.test(name)) continue;
+    { const res = r.txt('result'); const pk = `${who(editor)}|${vKey(name)}`; // assignments and QC ticks are not decisions: an undo takes them back first
+      if (ASSIGN_RE.test(res)) { const n = Number((r.txt('other notes').match(/parts?\s*(\d+)/i) || [])[1]) || 1; const ks = []; for (let i = 1; i <= n; i++) { const k = `${who(editor)}|${vKey(n > 1 ? `${name} #${i}` : name)}`; S.assigned.add(k); ks.push(k); if (n === 1) (stk[k] = stk[k] || []).push('asg'); } if (n > 1) (stk[pk] = stk[pk] || []).push({ parts: ks }); continue; }
+      if (QC_RE.test(res)) { S.qcd.set(pk, day(r.get('date')) || day(r.stamp)); (stk[pk] = stk[pk] || []).push('qc'); continue; }
+      if (/^undo/i.test(res)) { const top = (stk[pk] || []).pop(); if (top && top.parts) { top.parts.forEach((k) => S.assigned.delete(k)); continue; } if (top === 'asg') { S.assigned.delete(pk); continue; } if (top === 'qc') { S.qcd.delete(pk); continue; } } else (stk[pk] = stk[pk] || []).push('dec'); }
     if (/^undo/i.test(r.txt('result'))) { const bu = name.match(BATCH_RE);
       if (bu) { const i = batches.map((x, j) => (who(x.editor) === who(editor) && x.date === bu[1] ? j : -1)).filter((j) => j >= 0).pop(); if (i != null) batches.splice(i, 1); continue; }
       const e = m[`${who(editor)}|${vKey(name)}`]; if (e) { const i = e.ev.map((v, j) => (v.o === 2 ? j : -1)).filter((j) => j >= 0).pop(); if (i != null) { seen.delete(e.ev[i].sig); e.ev.splice(i, 1); } } continue; }
@@ -536,11 +554,11 @@ function card(x) {
   const isOpen = S.open === x.k; const waited = daysAgo(x.lastEd ? x.lastEd.d : x.last); const sent = S.pend[x.k];
   const tag = x.state === 'done' ? `<span class="tag ok">Approved ${nice(x.done.d)}</span>` : x.state === 'back' ? '<span class="tag late">Sent for revision</span>'
     : sent ? '<span class="tag ok">Saved · updating</span>' : x.state === 'wait' ? `<span class="tag ${waited >= 3 ? 'late' : 'wait'}">${waited === 0 ? 'Sent today' : `Waiting ${waited} day${waited === 1 ? '' : 's'}`}</span>` : '';
-  const lnk = (x.nolink ? NOLINK : '') + (x.fixed ? '<span class="tag ok" title="The PM fixed what the editor reported">Fixed by PM</span>' : ''); const dots = x.revs ? `<span class="dots" title="${x.revs} revision${x.revs === 1 ? '' : 's'}">${'<i></i>'.repeat(Math.min(x.revs, 6))}</span>` : '';
+  const lnk = (x.nolink ? NOLINK : '') + (S.qcd && S.qcd.has(x.k) ? `<span class="tag ok">QC ${nice(S.qcd.get(x.k))}</span>` : '') + (x.state !== 'done' && x.last >= SYS_FROM && S.assigned && !S.assigned.has(x.k) ? '<span class="tag late" title="The editor typed this video; it was never assigned">Not assigned</span>' : '') + (x.fixed ? '<span class="tag ok" title="The PM fixed what the editor reported">Fixed by PM</span>' : ''); const dots = x.revs ? `<span class="dots" title="${x.revs} revision${x.revs === 1 ? '' : 's'}">${'<i></i>'.repeat(Math.min(x.revs, 6))}</span>` : '';
   if (x.state === 'err') return `<article class="card"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
     <div class="info" style="cursor:default"><h3>${esc(x.name)}</h3><p>${esc(x.editor)}${x.client ? ` · ${esc(short(x.client))}` : ''} · ${nice(x.last)}<span class="tag late">Error</span></p><p class="errbox">${esc(x.err)}</p></div>
     <div class="acts"><button class="big ok" type="button" data-fix="${esc(x.k)}">Log it correctly</button><button class="big soft" type="button" data-errok="${esc(x.k)}">It’s fine</button></div></article>`;
-  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button>${vidA(x.link)}${fixB('item', esc(x.k))}</div>`;
+  const acts = x.state === 'done' ? '' : `<div class="acts"><button class="big ok" type="button" data-ok="${esc(x.k)}">${I.ok}Approve</button><button class="big no" type="button" data-rev="${esc(x.k)}">${I.back}Revision</button>${vidA(x.link)}${x.last >= SYS_FROM && S.assigned && !S.assigned.has(x.k) ? `<button class="big soft" type="button" data-confirm="${esc(x.k)}">✓ Confirm video</button>` : ''}${S.qcd && S.qcd.has(x.k) ? '' : `<button class="big soft" type="button" data-qc="${esc(x.k)}">QC</button>`}${fixB('item', esc(x.k))}</div>`;
   let panel = '';
   if (isOpen && S.panel === 'rev') panel = `<form class="panel" data-revk="${esc(x.k)}" autocomplete="off"><label for="rn-${esc(x.k)}" class="hint">What needs fixing? This becomes revision ${x.revs + 1}.</label>
       <textarea id="rn-${esc(x.k)}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
@@ -786,17 +804,17 @@ const sum = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 function render() { const det = S.mode === 'detail'; $('#simple').hidden = det; $('#detail').hidden = !det; $('.wrap').classList.toggle('wide', det);
   $('#sales').innerHTML = salesHtml();
   $('#mode').textContent = det ? 'Simple view' : 'Detailed view'; $('#mode').setAttribute('aria-pressed', String(det)); if (det) drawDetail(); else draw(); }
-function formLink({ editor, client, name, result, round, note, cause, other, by }) {
+function formLink({ editor, client, name, result, round, note, cause, other, by, date }) {
   if (result === 'revision' && by) other = [by === 'client' ? 'Asked by: Client' : 'Asked by: Internal QC', other].filter(Boolean).join(' · ');
   const u = new URLSearchParams({ usp: 'pp_url' }); const set = (k, v) => { if (v !== '' && v != null) u.set(`entry.${F[k]}`, v); };
-  set('date', today()); set('pm', $('#pm').value); set('editor', canon(EDITORS, editor) || editor); set('client', canon(CLIENTS, client)); set('name', name);
+  set('date', date || today()); set('pm', $('#pm').value); set('editor', canon(EDITORS, editor) || editor); set('client', canon(CLIENTS, client)); set('name', name);
   set('result', RESULT[result]); set('round', result === 'revision' ? String(round || 1) : result === 'done' && round ? String(round) : ''); set('notes', note || ''); set('cause', result !== 'revision' ? APPROVED_CAUSE : (CAUSES.find(([s]) => s === cause) || CAUSES[0])[1]); set('other', other || '');
   return `${FORM}?${u.toString()}`;
 }
 const UNDO_MAX = 15;
 let UNDOS = []; try { UNDOS = JSON.parse(ls.get('undos') || '[]'); } catch { UNDOS = []; }
 function undoKeep(url) { const q = new URL(url).searchParams; const g = (k) => q.get(`entry.${F[k]}`) || ''; const res = g('result'); if (/^undo/i.test(res)) return;
-  const other = g('other'); const label = /^eod fix/i.test(g('name')) ? (/"del"/.test(g('other')) ? 'Deleted' : 'Edited') : /^approved/i.test(res) ? 'Approved' : `Revision ${g('round') || ''}`.trim();
+  const other = g('other'); const label = /^eod fix/i.test(g('name')) ? (/"del"/.test(g('other')) ? 'Deleted' : 'Edited') : /^assigned/i.test(res) ? 'Assigned' : /^qc/i.test(res) ? 'QC' : /^approved/i.test(res) ? 'Approved' : `Revision ${g('round') || ''}`.trim();
   UNDOS.push({ at: Date.now(), day: today(), editor: g('editor'), client: g('client'), name: g('name'), label: other && !/^FIX /.test(other) ? other.replace(/\s*·\s*of .*/, '') : label });
   UNDOS = UNDOS.slice(-UNDO_MAX); ls.set('undos', JSON.stringify(UNDOS)); undoDraw(); }
 const submitted = (u) => (S.pmRows || []).some((r) => who(r.editor) === who(u.editor) && vKey(r.name) === vKey(u.name) && r.date >= u.day && !/^undo/i.test(r.result));
@@ -880,7 +898,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.info) { const same = S.open === t.dataset.info && S.panel === 'info'; S.open = same ? null : t.dataset.info; S.panel = 'info'; draw(); return; }
   if (t.dataset.len || (t.dataset.ok && !t.dataset.lenok)) { const x = find(t.dataset.len || t.dataset.ok); if (!x) return; S.lenT = { k: x.k, mode: t.dataset.len ? 'len' : 'ok' };
     $('#l-t').textContent = t.dataset.len ? 'Video length' : 'Approve'; $('#l-s').textContent = `${x.name} · ${x.editor}`; $('#l-go').textContent = t.dataset.len ? 'Save length' : 'Approve'; $('#l-err').textContent = '';
-    const f = $('#lenform'); f.len.value = lenOfItem(x) ? durTxt(lenOfItem(x)) : ''; $('#lend').showModal(); f.len.focus(); return; }
+    const f = $('#lenform'); f.len.value = lenOfItem(x) ? durTxt(lenOfItem(x)) : ''; f.d.value = today(); f.d.max = today(); $('#l-dw').hidden = !!t.dataset.len; $('#lend').showModal(); f.len.focus(); return; }
   if (t.dataset.ok) { const x = find(t.dataset.ok); if (x) { const extra = x.state === 'back'; go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'done', round: extra ? x.revs + 1 : null, other: extra ? `Approved after the editor fixed revision ${x.revs}: ${x.revs + 1} revisions in total` : '' }), x.k, extra ? `Approved with ${x.revs + 1} revisions. A tab opened to confirm it (you can close it).` : undefined); } render(); return; }
   if (t.dataset.rev) { S.open = t.dataset.rev; S.panel = 'rev'; draw(); const i = document.getElementById(`rn-${S.open}`); if (i) i.focus(); return; }
   if (t.matches('[data-close-card]')) { S.open = null; draw(); return; }
@@ -891,6 +909,9 @@ document.addEventListener('click', (e) => {
   if (t.dataset.bare != null) { const b = S.bare[Number(t.dataset.bare)]; if (!b) return; const f = $('#batchform'); f.reset(); S.batch = b;
     $('#b-s').textContent = `${b.editor} · ${b.client || 'No client'} · ${nice(b.date)} · ${b.videos} video${b.videos === 1 ? '' : 's'} reported`;
     f.ok.max = b.videos; f.rev.max = b.videos; if (b.rv) { f.ok.value = b.rv.ok; f.rev.value = b.rv.rev; } syncBatch(); $('#batch').showModal(); f.ok.select(); return; }
+  if (t.id === 'asgtop') { const f = $('#asgform'); f.reset(); $('#asg').showModal(); f.name.focus(); return; }
+  if (t.dataset.confirm) { const x = find(t.dataset.confirm); if (!x) return; S.assigned.add(x.k); go(formLink({ editor: x.editor, client: x.client, name: x.name.replace(/\s*\([^)]*\)\s*$/, ''), result: 'assign', other: 'Confirmed: the editor added it in their EOD' }), null, 'Confirmed. A tab opened to save it (you can close it).'); render(); return; }
+  if (t.dataset.qc) { const x = find(t.dataset.qc); if (!x) return; S.qcd.set(x.k, today()); go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'qc', other: `QC by ${$('#pm').value}` }), null, 'QC saved. A tab opened to confirm it (you can close it).'); render(); return; }
   if (t.id === 'addbtn' || t.id === 'addtop') { S.fixing = null; const f = $('#addform'); f.reset(); syncNote(); $('#add').showModal(); f.name.focus(); return; }
 });
 function saveFix(z, o) { const x = z.x; const k = z.kind === 'bare' ? x.fk : x.fk || `item|${who(x.editor)}|${vKey(x.name)}`; if (!k) return;
@@ -899,10 +920,17 @@ function saveFix(z, o) { const x = z.x; const k = z.kind === 'bare' ? x.fk : x.f
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
   if (f.id === 'lenform') { const z = S.lenT; const x = z && find(z.k); if (!x) return; const sec = durOf(f.len.value); if (!sec) { $('#l-err').textContent = 'Write the length like 1:20 or 1 min 20 sec.'; return; }
+    if (sec > MAX_LEN) { $('#l-err').textContent = 'Ads are at most 15:00. Check the length.'; return; }
+    if (sec < 5 && !confirm(`Only ${sec} seconds. Is that right?`)) return; const okDay = (f.d && f.d.value && f.d.value <= today()) ? f.d.value : today();
     $('#lend').close(); S.lenT = null;
     if (z.mode === 'len') { go(formLink({ editor: x.editor, client: x.client, name: `EOD fix ${lenKey(x)}`, result: 'done', other: `FIX ${JSON.stringify({ len: sec })}` }), null, `Length saved: ${durTxt(sec)}. A tab opened to confirm it (you can close it).`); render(); return; }
     const extra = x.state === 'back'; const L = `Length: ${durTxt(sec)}`;
-    go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'done', round: extra ? x.revs + 1 : null, other: [extra ? `Approved after the editor fixed revision ${x.revs}: ${x.revs + 1} revisions in total` : '', L].filter(Boolean).join(' · ') }), x.k, extra ? `Approved with ${x.revs + 1} revisions (${durTxt(sec)}). A tab opened to confirm it (you can close it).` : undefined); render(); return; }
+    go(formLink({ editor: x.editor, client: x.client, name: x.name, date: okDay, result: 'done', round: extra ? x.revs + 1 : null, other: [extra ? `Approved after the editor fixed revision ${x.revs}: ${x.revs + 1} revisions in total` : '', L].filter(Boolean).join(' · ') }), x.k, extra ? `Approved with ${x.revs + 1} revisions (${durTxt(sec)}). A tab opened to confirm it (you can close it).` : undefined); render(); return; }
+  if (f.id === 'asgform') { const name = f.name.value.trim().replace(/\s*\([^)]*\)\s*$/, ''); const parts = Math.min(30, Math.max(1, parseInt(f.parts.value, 10) || 1)); if (!name) { f.name.focus(); return; }
+    const dup = (S.items || []).some((x) => who(x.editor) === who(f.editor.value) && vKey(x.name) === vKey(name) && x.state !== 'done') || (S.assigned && S.assigned.has(`${who(f.editor.value)}|${vKey(name)}`));
+    if (dup && !confirm(`"${name}" is already open for ${f.editor.value}. Assign it again?`)) return;
+    go(formLink({ editor: f.editor.value, client: f.client.value, name, result: 'assign', other: parts > 1 ? `PARTS ${parts}` : '' }), null, `Assigned ${parts > 1 ? `${parts} videos` : `"${name}"`} to ${f.editor.value}. It shows in their EOD within 10 minutes.`);
+    $('#asg').close(); return; }
   if (f.id === 'fixform') { const z = S.fixT; if (!z) return; const o = z.kind === 'bare' ? { v: Math.max(0, Math.round(Number(f.v.value) || 0)), c: f.c.value } : { n: f.n.value.trim(), c: f.c.value }; if (z.kind === 'item' && !o.n) return; saveFix(z, o); $('#fixd').close(); return; }
   if (f.dataset.revk) { const x = find(f.dataset.revk); const note = f.note.value.trim(); if (!x || !note) return;
     go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'revision', round: x.revs + 1, note, cause: f.cause.value, by: f.by ? f.by.value : '' }), x.k); S.open = null; S.dopen = null; render(); return; }
@@ -937,6 +965,8 @@ $('#batchform').addEventListener('input', syncBatch);
 { const pm = ls.get('pm'); if (pm) $('#pm').value = pm; }
 $('#a-ed').innerHTML = EDITORS.map((x) => `<option>${x}</option>`).join('');
 $('#a-cl').innerHTML = CLIENTS.map((x) => `<option>${x}</option>`).join('');
+$('#g-ed').innerHTML = EDITORS.filter((x) => !/^(oliur|joy)$/i.test(x)).map((x) => `<option>${x}</option>`).join('');
+$('#g-cl').innerHTML = CLIENTS.map((x) => `<option>${x}</option>`).join('');
 $('#a-byw').innerHTML = byChips('a-by'); $('#b-byw').innerHTML = byChips('b-by');
 $('#b-causes').innerHTML = CAUSES.map(([c], i) => `<label><input type="radio" name="cause" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`).join('');
 $('#a-causes').innerHTML = CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('');
