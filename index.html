@@ -313,6 +313,53 @@ details.km { position: relative; } details.km > summary { list-style: none; curs
 .fx-next { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; color: var(--muted); font-size: 13px; padding: 0 6px; }
 .fx-next > span { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; } .fx-next ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .fx-next li { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--ink2); } .fx-next li small { color: var(--muted); margin-left: 4px; font-size: 11.5px; } .fx-next em { font-style: normal; }
+/* Inbox list (22 Dec 2026) */
+#simple .hero { max-width: 900px; }
+.ib-h { margin-bottom: 18px; }
+.ib { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); overflow: hidden; }
+.ib-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.ib-row:first-child { border-top: 0; } .ib-row.on { background: var(--panel); }
+.ib-row .av { width: 40px; height: 40px; font-size: 16px; }
+.ib-dot { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; background: var(--bad-bg); color: var(--accent); font: 700 17px var(--display); }
+.ib-main { min-width: 0; } .ib-main b { display: block; font: 700 19px/1.15 var(--display); word-break: break-word; } .ib-main b em { font: 500 13px var(--body); color: var(--muted); font-style: normal; margin-left: 4px; }
+.ib-main small { display: block; color: var(--ink2); font-size: 13.5px; margin-top: 3px; } .ib-main small.ib-err { color: var(--accent); }
+.ib-age { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; } .ib-age.old { color: var(--warn); }
+.ib-act { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.ib-ok, .ib-no, .ib-soft, .ib-w { border: 0; border-radius: 12px; padding: 11px 16px; font: 700 14.5px var(--body); cursor: pointer; white-space: nowrap; text-decoration: none; }
+.ib-ok { background: var(--good); color: #fff; } .ib-ok:hover { filter: brightness(1.07); }
+.ib-no { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, var(--line)); } .ib-no:hover { background: var(--bad-bg); }
+.ib-soft { background: var(--panel); color: var(--ink); }
+.ib-w { background: var(--panel); color: var(--ink) !important; box-shadow: inset 0 0 0 1px var(--line); } .ib-w:hover { box-shadow: inset 0 0 0 1px var(--ink2); }
+.ib-nl { color: var(--muted); font-size: 12.5px; padding: 0 6px; }
+.ib-form { grid-column: 1 / -1; border-top: 0; margin: 4px 0 0; padding: 0 0 4px 54px; } .ib-form label[for] { font-weight: 700; } .ib-form textarea { min-height: 80px; font-size: 15px; }
+.ib-fb { display: flex; gap: 10px; } .ib-fb .ib-no { padding: 13px 20px; }
+.ib-empty { border: 1px solid var(--line); border-radius: 18px; padding: 34px; text-align: center; color: var(--good); font-weight: 600; background: var(--surface); }
+.ib-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.ib-lk { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; color: var(--ink2); font: 600 14px var(--body); cursor: pointer; } .ib-lk:hover { color: var(--ink); border-color: var(--ink2); }
+.ib-lk.bad { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--bad-bg); }
+/* Pipeline tables (22 Dec 2026) */
+#simple .hero { max-width: 1180px; }
+.pl-flow { display: flex; align-items: stretch; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; } .pl-flow i { align-self: center; color: var(--muted); font-style: normal; font-size: 18px; }
+.pl-step { flex: 1 1 140px; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-decoration: none; color: var(--ink2) !important; }
+.pl-step:hover { border-color: var(--ink2); } .pl-step b { font: 700 34px/1 var(--display); } .pl-step span { font-size: 13px; font-weight: 600; }
+.pl-al { margin: 0 0 6px; }
+.pl { margin-top: 22px; }
+.pl-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 4px 10px; } .pl-h h3 { font: 700 22px var(--display) !important; margin: 0; }
+.pl-dot { width: 10px; height: 10px; border-radius: 999px; align-self: center; } .pl-n { font: 700 15px var(--display); color: var(--muted); background: var(--panel); border-radius: 999px; padding: 1px 9px; } .pl-hint { color: var(--muted); font-size: 13px; }
+.pl-sc { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.pl-t { width: 100%; border-collapse: collapse; font-size: 14px; } .pl-t th { text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pl-t td { padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: middle; color: var(--ink2); } .pl-t tbody tr:first-child td { border-top: 0; } .pl-t tr.on td { background: var(--panel); }
+.pl-t td small { color: var(--muted); font-size: 12px; }
+.pl-v { color: var(--ink) !important; font-weight: 700; font-size: 15px; } .pl-r { font-weight: 600; margin-left: 4px; }
+.pl-ed { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--ink); } .pl-ed .av { width: 26px; height: 26px; font-size: 12px; }
+.pl-act { text-align: right; white-space: nowrap; } .pl-act > * { margin-left: 6px; } .pl-act .ib-ok, .pl-act .ib-no, .pl-act .ib-w { padding: 9px 13px; font-size: 13.5px; }
+.pl-tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--panel); color: var(--ink2); white-space: nowrap; } .pl-tag.work { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); } .pl-tag.bad { color: var(--accent); background: var(--bad-bg); }
+.pl-late { color: var(--accent); font-weight: 700; white-space: nowrap; } .pl-soon { color: var(--warn); font-weight: 700; white-space: nowrap; } .pl-ok { color: var(--good); font-weight: 600; }
+.pl-note { max-width: 340px; } .pl-empty { text-align: center; color: var(--muted) !important; padding: 22px !important; }
+.pl-form { padding: 4px 0; } .pl-more { margin: 10px 4px 0; }
+th.r { text-align: right; }
+@media (max-width: 680px) { .pl-step { flex-basis: 40%; } .pl-flow i { display: none; } .pl-step b { font-size: 26px; } }
+@media (max-width: 680px) { .ib-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 14px; } .ib-act { grid-column: 1 / -1; } .ib-act > * { flex: 1; text-align: center; } .ib-form { padding-left: 0; } }
 @media (max-width: 560px) { .fx { padding: 22px 18px 14px; border-radius: 18px; } .fx-t { font-size: 28px !important; } .fx-btns { grid-template-columns: 1fr; } } .kmenu .big.del::after { content: ' Delete'; font-weight: 600; }
 .cs { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
 .cs:empty { display: none; }
@@ -383,6 +430,7 @@ details.km { position: relative; } details.km > summary { list-style: none; curs
   <label for="g-ed">Editor<select id="g-ed" name="editor"></select></label>
   <label for="g-cl">Client<select id="g-cl" name="client"></select></label>
   <label for="g-name">Video name<input id="g-name" name="name" required maxlength="100" placeholder="e.g. Revora 33"></label>
+  <label for="g-due">Deadline<input id="g-due" name="due" type="date" required></label>
   <label for="g-parts">How many videos (a series or batch)<input id="g-parts" name="parts" type="number" min="1" max="30" step="1" value="1" inputmode="numeric"></label>
   <p class="hint">More than 1 makes "Name #1", "Name #2"… each counted on its own.</p>
   <div class="row"><button class="big ok" type="submit">Assign</button><button class="big soft" type="button" data-close>Cancel</button></div>
@@ -591,7 +639,7 @@ function build(eods, input) {
     for (const c0 of named) { const ik = `item|${who(editor)}|${vKey(c0.name)}`; const ifx = fixOf(ik); if (ifx && ifx.del) continue; const c = ifx && ifx.n ? { ...c0, name: ifx.n } : c0;
       const e = at(editor, c.name); e.fk = e.fk || ik; if (ifx) { e.fixed = true; if (ifx.c) e.fixC = ifx.c; } if (clients.length === 1) e.clients.add(clients[0]); e.ev.push({ d: date, o: 1, kind: 'ed', status: c.status || 'Worked on', edit, link: c.link, nolink: !c.link && !/^(still working|started today)$/i.test(c.status || '') && date >= LINKS_FROM }); }
   }
-  const seen = new Set(); const batches = []; S.assigned = new Set(); S.qcd = new Map(); const stk = {};
+  const seen = new Set(); const batches = []; S.assigned = new Set(); S.asgInfo = {}; S.qcd = new Map(); const stk = {};
   S.pmRows = input.map((r) => ({ editor: r.txt('editor'), name: r.txt('content name'), result: r.txt('result'), date: day(r.get('date')) || day(r.stamp) }));
   for (const r of input) { if ((day(r.get('date')) || day(r.stamp)) < DATA_FROM) continue;
     const editor = r.txt('editor'); const name = r.txt('content name');
@@ -599,7 +647,7 @@ function build(eods, input) {
     if (editor && name && OTHER_RE.test(name) && !/^undo/i.test(r.txt('result')) && r.txt('client')) S.otherAll.push({ date: day(r.get('date')) || day(r.stamp), client: r.txt('client'), editor, name });
     if (!editor || !name || OTHER_RE.test(name) || FIX_RE.test(name)) continue;
     { const res = r.txt('result'); const pk = `${who(editor)}|${vKey(name)}`; // assignments and QC ticks are not decisions: an undo takes them back first
-      if (ASSIGN_RE.test(res)) { const n = Number((r.txt('other notes').match(/parts?\s*(\d+)/i) || [])[1]) || 1; const ks = []; for (let i = 1; i <= n; i++) { const k = `${who(editor)}|${vKey(n > 1 ? `${name} #${i}` : name)}`; S.assigned.add(k); ks.push(k); if (n === 1) (stk[k] = stk[k] || []).push('asg'); } if (n > 1) (stk[pk] = stk[pk] || []).push({ parts: ks }); continue; }
+      if (ASSIGN_RE.test(res)) { const n = Number((r.txt('other notes').match(/parts?\s*(\d+)/i) || [])[1]) || 1; const ks = []; for (let i = 1; i <= n; i++) { const k = `${who(editor)}|${vKey(n > 1 ? `${name} #${i}` : name)}`; S.assigned.add(k); S.asgInfo[k] = { editor, client: r.txt('client'), name: n > 1 ? `${name} #${i}` : name, due: (r.txt('other notes').match(/due\s*(\d{4}-\d\d-\d\d)/i) || [])[1] || '', at: day(r.get('date')) || day(r.stamp) }; ks.push(k); if (n === 1) (stk[k] = stk[k] || []).push('asg'); } if (n > 1) (stk[pk] = stk[pk] || []).push({ parts: ks }); continue; }
       if (QC_RE.test(res)) { S.qcd.set(pk, day(r.get('date')) || day(r.stamp)); (stk[pk] = stk[pk] || []).push('qc'); continue; }
       if (/^undo/i.test(res)) { const top = (stk[pk] || []).pop(); if (top && top.parts) { top.parts.forEach((k) => S.assigned.delete(k)); continue; } if (top === 'asg') { S.assigned.delete(pk); continue; } if (top === 'qc') { S.qcd.delete(pk); continue; } } else (stk[pk] = stk[pk] || []).push('dec'); }
     if (/^undo/i.test(r.txt('result'))) { const bu = name.match(BATCH_RE);
@@ -663,7 +711,7 @@ function draw() {
   const extra = { err: bareErr.length, wait: bareWait.length, work: 0, back: bareBack.length, done: sum(S.bareMonth || [], (b) => (b.rv ? b.rv.ok : 0)) };
   $('#tiles').innerHTML = [['wait', 'To review', 'w'], ['work', 'Editing', 'i'], ['back', 'Sent back', 's'], ['err', 'Errors', 'e'], ['done', 'Approved', 'a']].filter(([k]) => k !== 'err' || sets.err.length + extra.err || S.view === 'err')
     .map(([k, l, c]) => `<button class="tile ${c}" type="button" data-view="${k}" aria-pressed="${S.view === k}"><b>${sets[k].length + extra[k]}</b><span>${l}</span></button>`).join('');
-  $('#hero').innerHTML = focusHtml(); // simple view = one job at a time (user, 22 Dec 2026); the lists below stay hidden
+  $('#hero').innerHTML = pipeHtml(); // simple view = the pipeline tables (user, 22 Dec 2026); the lists below stay hidden
   const list = [...sets[S.view]].sort((a, b) => (S.view === 'wait' ? String(a.last).localeCompare(String(b.last)) : String(b.last).localeCompare(String(a.last))));
   const shown = S.showAll ? list : list.slice(0, 12);
   const bareShown = S.view === 'wait' ? bareWait : S.view === 'back' ? bareBack : S.view === 'err' ? bareErr : [];
@@ -788,6 +836,99 @@ function focusHtml() {
       <div class="fx-btns"><button class="fx-ok" type="button" data-behind="${esc(`${m.c}|${m.ym}|${m.w}|${m.made}|${m.want}`)}">Write the reason</button></div><div class="fx-low">${skip}</div>`; }
   const next = left.slice(1, 4).map((u) => `<li>${fLabel(u)}</li>`).join('');
   return `${top}<div class="fx">${body}</div>${next ? `<div class="fx-next"><span>Up next</span><ol>${next}</ol>${left.length > 4 ? `<em>and ${left.length - 4} more</em>` : ''}</div>` : ''}`; }
+// Simple view, inbox (user, 22 Dec 2026, picked "Inbox list"): one plain list of the videos waiting for the PM, Approve and
+// Changes on every row, nothing else. Mistakes and late weeks are two links under the list that open the same kind of list.
+function ibRev(x) { const k = esc(x.k); const w = daysAgo(x.lastEd ? x.lastEd.d : x.last); const first = String(x.editor || '').split(' ')[0];
+  const open = S.open === x.k && S.panel === 'rev';
+  const form = open ? `<form class="panel ib-form" data-revk="${k}" autocomplete="off"><label for="rn-${k}">What needs to change?</label>
+      <textarea id="rn-${k}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
+      <div class="lab2">Whose fault?</div><div class="chips" role="radiogroup" aria-label="Cause">${CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>
+      <div class="lab2">Who found it?</div>${byChips()}
+      <div class="ib-fb"><button class="ib-no" type="submit">↺ Send back to ${esc(first)}</button><button class="ib-soft" type="button" data-close-card>Cancel</button></div></form>` : '';
+  return `<li class="ib-row${open ? ' on' : ''}"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
+    <div class="ib-main"><b>${esc(x.name)}</b><small>${esc(x.editor)} · ${esc(x.client || 'no client')}</small></div>
+    <span class="ib-age${w >= 2 ? ' old' : ''}">${w === 0 ? 'today' : `${w} day${w === 1 ? '' : 's'}`}</span>
+    <div class="ib-act">${x.link ? `<a class="ib-w" href="${esc(x.link)}" target="_blank" rel="noopener">▶ Watch</a>` : '<span class="ib-nl">no link</span>'}
+      <button class="ib-ok" type="button" data-ok="${k}">✓ Approve</button><button class="ib-no" type="button" data-rev="${k}">↺ Changes</button></div>${form}</li>`; }
+function ibBare(b, i) {
+  return `<li class="ib-row"><span class="av" style="background:${color(b.editor)}" aria-hidden="true">${esc((b.editor || '?')[0])}</span>
+    <div class="ib-main"><b>${b.videos} video${b.videos === 1 ? '' : 's'} <em>no names</em></b><small>${esc(b.editor)} · ${esc(b.client || 'no client')}</small></div>
+    <span class="ib-age">${nice(b.date)}</span>
+    <div class="ib-act">${b.folder ? `<a class="ib-w" href="${esc(b.folder)}" target="_blank" rel="noopener">📁 Folder</a>` : ''}
+      <button class="ib-ok" type="button" data-bareok="${i}">✓ Approve all</button><button class="ib-no" type="button" data-bare="${i}">↺ Changes</button></div></li>`; }
+function inboxHtml() {
+  if (!S.at) return `<div class="hk">${S.busy ? 'Loading…' : ''}</div>`;
+  const T = focusTasks(); const g = { rev: [], fix: [], why: [] }; T.forEach((t) => g[fGroup(t)].push(t));
+  const mode = S.inb && g[S.inb] && g[S.inb].length ? S.inb : 'rev'; const L = g[mode];
+  const date = `<div class="hk">${new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`;
+  const head = { rev: L.length ? `Check ${L.length === 1 ? 'this video' : `these ${L.length} videos`}` : 'No videos to check', fix: `Fix ${L.length === 1 ? 'this mistake' : `these ${L.length} mistakes`}`, why: `Explain ${L.length === 1 ? 'this late week' : `these ${L.length} late weeks`}` }[mode];
+  let rows = '';
+  if (mode === 'rev') rows = L.map((t) => (t.kind === 'rev' ? ibRev(t.x) : ibBare(t.b, t.i))).join('');
+  else if (mode === 'fix') rows = L.map((t) => { const x = t.x || t.b; const k = esc(t.key);
+    return `<li class="ib-row"><span class="av" style="background:${color(x.editor)}" aria-hidden="true">${esc((x.editor || '?')[0])}</span>
+      <div class="ib-main"><b>${t.x ? esc(x.name) : `${x.videos} videos`}</b><small class="ib-err">${esc(x.err)}</small></div><span class="ib-age">${esc(String(x.editor || '').split(' ')[0])}</span>
+      <div class="ib-act">${t.x ? `<button class="ib-ok" type="button" data-fix="${k}">Fix it</button>` : `<button class="ib-ok" type="button" data-bare="${t.i}">Fix it</button>`}<button class="ib-soft" type="button" data-errok="${k}">Leave it</button></div></li>`; }).join('');
+  else rows = L.map((t) => { const m = t.m;
+    return `<li class="ib-row"><span class="ib-dot" aria-hidden="true">${m.made}</span><div class="ib-main"><b>${esc(m.c)}</b><small>Week ${m.w} · ${shortDay(m.R.mon)} – ${shortDay(m.R.fri)} · ${m.made} of ${m.want} done</small></div><span class="ib-age"></span>
+      <div class="ib-act"><button class="ib-ok" type="button" data-behind="${esc(`${m.c}|${m.ym}|${m.w}|${m.made}|${m.want}`)}">Write the reason</button></div></li>`; }).join('');
+  const empty = mode === 'rev' && !L.length ? `<div class="ib-empty">✓ All checked. New videos show up here by themselves.</div>` : '';
+  const links = mode === 'rev'
+    ? [g.fix.length ? `<button type="button" class="ib-lk bad" data-inb="fix">${g.fix.length} mistake${g.fix.length === 1 ? '' : 's'} to fix ›</button>` : '', g.why.length ? `<button type="button" class="ib-lk bad" data-inb="why">${g.why.length} late week${g.why.length === 1 ? '' : 's'} to explain ›</button>` : ''].join('')
+    : `<button type="button" class="ib-lk" data-inb="rev">‹ Back to videos${g.rev.length ? ` (${g.rev.length})` : ''}</button>`;
+  return `${date}<h2 class="hn ib-h">${head}</h2>${empty}${rows ? `<ul class="ib">${rows}</ul>` : ''}${links ? `<div class="ib-links">${links}</div>` : ''}`; }
+// Simple view, pipeline (user, 22 Dec 2026: "separate things up in tables… new contents assigned with a deadline, on top by
+// deadline… it comes on revision, then goes back to the editing phase"). Four tables, one per stage, in the order a video moves:
+// Editing (assigned + being made, nearest deadline first) → Ready to check → In revision → Approved (last 7 days).
+const dueOf = (k) => ((S.asgInfo || {})[k] || {}).due || '';
+function dueTxt(d) { if (!d) return '<span class="z">–</span>'; const n = -daysAgo(d) || Math.round((new Date(`${d}T12:00:00`) - new Date(`${today()}T12:00:00`)) / 864e5);
+  if (n < 0) return `<span class="pl-late">${-n} day${n === -1 ? '' : 's'} late</span>`; if (n === 0) return '<span class="pl-soon">Today</span>'; if (n === 1) return '<span class="pl-soon">Tomorrow</span>'; return esc(nice(d)); }
+const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || String(a.since || '').localeCompare(String(b.since || ''));
+const plWho = (e) => `<span class="pl-ed"><span class="av" style="background:${color(e)}" aria-hidden="true">${esc((e || '?')[0])}</span>${esc(String(e || '').split(' ')[0])}</span>`;
+function plTable(id, dot, title, hint, cols, rows, empty, more) {
+  return `<section class="pl" id="pl-${id}"><div class="pl-h"><span class="pl-dot" style="background:${dot}"></span><h3>${title}</h3><span class="pl-n">${rows.length}</span><span class="pl-hint">${hint}</span></div>
+    <div class="pl-sc"><table class="pl-t"><thead><tr>${cols.map((c) => `<th${c[1] ? ` class="${c[1]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td colspan="${cols.length}" class="pl-empty">${empty}</td></tr>`}</tbody></table></div>${more || ''}</section>`; }
+function pipeHtml() {
+  if (!S.at) return `<div class="hk">${S.busy ? 'Loading…' : ''}</div>`;
+  if (S.inb === 'fix' || S.inb === 'why') { const h = inboxHtml(); if (!/No videos to check/.test(h)) return h; S.inb = 'rev'; }
+  const its = S.items || []; const T = today(); const have = new Set(its.map((x) => x.k));
+  // 1. Editing: assigned but not reported yet, plus videos the editor says are still in progress
+  const ed = Object.entries(S.asgInfo || {}).filter(([k]) => S.assigned.has(k) && !have.has(k)).map(([k, a]) => ({ k, name: a.name, editor: a.editor, client: a.client, due: a.due, since: a.at, st: 'new' }))
+    .concat(its.filter((x) => x.state === 'work').map((x) => ({ k: x.k, name: x.name, editor: x.editor, client: x.client, due: dueOf(x.k), since: x.lastEd ? x.lastEd.d : x.last, st: 'work', revs: x.revs }))).sort(byDue);
+  const edRows = ed.map((r) => `<tr><td>${dueTxt(r.due)}</td><td class="pl-v">${esc(r.name)}</td><td>${plWho(r.editor)}</td><td>${esc(r.client || '–')}</td>
+    <td>${r.st === 'new' ? `<span class="pl-tag">Not started</span> <small>assigned ${esc(shortDay(r.since))}</small>` : `<span class="pl-tag work">Working</span> <small>last EOD ${esc(shortDay(r.since))}${r.revs ? ` · after ${r.revs} revision${r.revs === 1 ? '' : 's'}` : ''}</small>`}</td></tr>`);
+  // 2. Ready to check: the editor sent it
+  const ck = its.filter((x) => x.state === 'wait' && !S.pend[x.k]).map((x) => ({ x, due: dueOf(x.k), since: x.lastEd ? x.lastEd.d : x.last })).sort(byDue);
+  const ckRows = ck.map(({ x, due, since }) => { const k = esc(x.k); const w = daysAgo(since); const open = S.open === x.k && S.panel === 'rev'; const first = String(x.editor || '').split(' ')[0];
+    const row = `<tr class="${open ? 'on' : ''}"><td class="pl-v">${esc(x.name)}${x.revs ? ` <small class="pl-r">round ${x.revs + 1}</small>` : ''}</td><td>${plWho(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${dueTxt(due)}</td>
+      <td class="${w >= 2 ? 'pl-soon' : ''}">${w === 0 ? 'today' : `${w} day${w === 1 ? '' : 's'}`}</td>
+      <td class="pl-act">${x.link ? `<a class="ib-w" href="${esc(x.link)}" target="_blank" rel="noopener">▶ Watch</a>` : '<span class="ib-nl">no link</span>'}<button class="ib-ok" type="button" data-ok="${k}">✓ Approve</button><button class="ib-no" type="button" data-rev="${k}">↺ Revision</button></td></tr>`;
+    const form = open ? `<tr class="on"><td colspan="6"><form class="panel ib-form pl-form" data-revk="${k}" autocomplete="off"><label for="rn-${k}">What needs to change?</label>
+      <textarea id="rn-${k}" name="note" maxlength="500" required placeholder="e.g. Captions out of sync after 0:40"></textarea>
+      <div class="lab2">Whose fault?</div><div class="chips" role="radiogroup" aria-label="Cause">${CAUSES.map(([s], i) => `<label><input type="radio" name="cause" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>
+      <div class="lab2">Who found it?</div>${byChips()}
+      <div class="ib-fb"><button class="ib-no" type="submit">↺ Send back to ${esc(first)}</button><button class="ib-soft" type="button" data-close-card>Cancel</button></div></form></td></tr>` : '';
+    return row + form; })
+    .concat((S.bare || []).map((b, i) => (b.rv || b.err ? '' : `<tr><td class="pl-v">${b.videos} video${b.videos === 1 ? '' : 's'} <small class="pl-r">no names</small></td><td>${plWho(b.editor)}</td><td>${esc(b.client || '–')}</td><td><span class="z">–</span></td><td>${esc(shortDay(b.date))}</td>
+      <td class="pl-act">${b.folder ? `<a class="ib-w" href="${esc(b.folder)}" target="_blank" rel="noopener">📁 Folder</a>` : ''}<button class="ib-ok" type="button" data-bareok="${i}">✓ Approve all</button><button class="ib-no" type="button" data-bare="${i}">↺ Revision</button></td></tr>`)).filter(Boolean));
+  // 3. In revision: sent back, the editor is fixing it
+  const rv = its.filter((x) => x.state === 'back').map((x) => { const e = x.ev.filter((v) => v.o === 2 && v.kind === 'rev').pop() || {}; return { x, e, due: dueOf(x.k), since: e.d }; }).sort(byDue);
+  const rvRows = rv.map(({ x, e, due }) => `<tr><td class="pl-v">${esc(x.name)}</td><td>${plWho(x.editor)}</td><td>${esc(x.client || '–')}</td><td><b>${x.revs || 1}</b></td>
+    <td class="pl-note">${e.cause ? `<span class="pl-tag bad">${esc(e.cause)}</span> ` : ''}${esc(String(e.note || '').slice(0, 90))}${String(e.note || '').length > 90 ? '…' : ''}</td><td>${e.d ? `${daysAgo(e.d) === 0 ? 'today' : `${daysAgo(e.d)} day${daysAgo(e.d) === 1 ? '' : 's'} ago`}` : '–'}</td><td>${dueTxt(due)}</td></tr>`);
+  // 4. Approved, last 7 days
+  const from = addD(T, -7); const ok = its.filter((x) => x.state === 'done' && x.done && x.done.d >= from).sort((a, b) => b.done.d.localeCompare(a.done.d));
+  const okShow = S.plAll ? ok : ok.slice(0, 8);
+  const okRows = okShow.map((x) => { const L = lenOfItem(x); return `<tr><td class="pl-v">${esc(x.name)}</td><td>${plWho(x.editor)}</td><td>${esc(x.client || '–')}</td><td>${esc(shortDay(x.done.d))}</td><td>${x.revs ? x.revs : '<span class="pl-ok">first time ✓</span>'}</td><td>${L ? `${Math.floor(L / 60)}:${pad(L % 60)}` : '<span class="z">–</span>'}</td></tr>`; });
+  const more = ok.length > 8 ? `<button type="button" class="ib-lk pl-more" data-plall="1">${S.plAll ? 'Show fewer' : `Show all ${ok.length}`}</button>` : '';
+  // top: the flow, and the two other jobs
+  const g = { fix: 0, why: 0 }; focusTasks().forEach((t) => { const k = fGroup(t); if (k in g) g[k] += 1; });
+  const step = (id, n, l, c) => `<a class="pl-step" href="#pl-${id}"><b style="color:${c}">${n}</b><span>${l}</span></a>`;
+  const flow = `<div class="pl-flow">${step('ed', ed.length, 'Editing', 'var(--ink)')}<i>→</i>${step('ck', ck.length + (S.bare || []).filter((b) => !b.rv && !b.err).length, 'Ready to check', 'var(--warn)')}<i>→</i>${step('rv', rv.length, 'In revision', 'var(--accent)')}<i>→</i>${step('ok', ok.length, 'Approved · 7 days', 'var(--good)')}</div>`;
+  const alerts = [g.fix ? `<button type="button" class="ib-lk bad" data-inb="fix">${g.fix} mistake${g.fix === 1 ? '' : 's'} to fix ›</button>` : '', g.why ? `<button type="button" class="ib-lk bad" data-inb="why">${g.why} late week${g.why === 1 ? '' : 's'} to explain ›</button>` : ''].join('');
+  return `<div class="hk">${new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}</div>${flow}${alerts ? `<div class="ib-links pl-al">${alerts}</div>` : ''}
+    ${plTable('ed', 'var(--ink2)', 'Editing', 'Assigned and being made. Nearest deadline on top.', [['Deadline'], ['Video'], ['Editor'], ['Client'], ['Status']], edRows, 'Nothing in editing. Press + Assign video to give someone a video.')}
+    ${plTable('ck', 'var(--warn)', 'Ready to check', 'The editor sent it. Watch it, then Approve or send a Revision.', [['Video'], ['Editor'], ['Client'], ['Deadline'], ['Waiting'], ['', 'r']], ckRows, 'Nothing to check right now ✓')}
+    ${plTable('rv', 'var(--accent)', 'In revision', 'Sent back. The editor is fixing it, then it comes back to Ready to check.', [['Video'], ['Editor'], ['Client'], ['Round'], ['What to change'], ['Sent back'], ['Deadline']], rvRows, 'No revisions open')}
+    ${plTable('ok', 'var(--good)', 'Approved', 'The last 7 days.', [['Video'], ['Editor'], ['Client'], ['Approved'], ['Revisions'], ['Length']], okRows, 'Nothing approved in the last 7 days', more)}`; }
 // (kept for reference) the earlier one-sentence top.
 function heroHtml(n, errs, wl) {
   if (!S.at) return `<div class="hk">${S.busy ? 'Loading…' : ''}</div>`;
@@ -1089,6 +1230,8 @@ document.addEventListener('click', (e) => {
   if (t.dataset.rev) { S.open = t.dataset.rev; S.panel = 'rev'; draw(); const i = document.getElementById(`rn-${S.open}`); if (i) i.focus(); return; }
   if (t.matches('[data-close-card]')) { S.open = null; draw(); return; }
   if (t.id === 'showall') { S.showAll = true; draw(); return; }
+  if (t.dataset.plall) { S.plAll = !S.plAll; draw(); return; }
+  if (t.dataset.inb) { S.inb = t.dataset.inb; S.open = null; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (t.dataset.skip) { S.skip = S.skip || new Set(); S.skip.add(t.dataset.skip); S.open = null; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (t.matches('[data-gowhy]')) { $('#cw').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (t.dataset.scp) { S.scP = t.dataset.scp; render(); return; }
@@ -1098,7 +1241,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.bare != null) { const b = S.bare[Number(t.dataset.bare)]; if (!b) return; const f = $('#batchform'); f.reset(); S.batch = b;
     $('#b-s').textContent = `${b.editor} · ${b.client || 'No client'} · ${nice(b.date)} · ${b.videos} video${b.videos === 1 ? '' : 's'} reported`;
     f.ok.max = b.videos; f.rev.max = b.videos; if (b.rv) { f.ok.value = b.rv.ok; f.rev.value = b.rv.rev; } syncBatch(); $('#batch').showModal(); f.ok.select(); return; }
-  if (t.id === 'asgtop') { const f = $('#asgform'); f.reset(); $('#asg').showModal(); f.name.focus(); return; }
+  if (t.id === 'asgtop') { const f = $('#asgform'); f.reset(); { let d = addD(today(), 2); if (new Date(`${d}T12:00:00`).getDay() === 6) d = addD(d, 1); f.due.value = d; } $('#asg').showModal(); f.name.focus(); return; }
   if (t.dataset.confirm) { const x = find(t.dataset.confirm); if (!x) return; S.assigned.add(x.k); go(formLink({ editor: x.editor, client: x.client, name: x.name.replace(/\s*\([^)]*\)\s*$/, ''), result: 'assign', other: 'Confirmed: the editor added it in their EOD' }), null, 'Confirmed. A tab opened to save it (you can close it).'); render(); return; }
   if (t.dataset.qc) { const x = find(t.dataset.qc); if (!x) return; S.qcd.set(x.k, today()); go(formLink({ editor: x.editor, client: x.client, name: x.name, result: 'qc', other: `QC by ${$('#pm').value}` }), null, 'QC saved. A tab opened to confirm it (you can close it).'); render(); return; }
   if (t.id === 'addbtn' || t.id === 'addtop') { S.fixing = null; const f = $('#addform'); f.reset(); syncNote(); $('#add').showModal(); f.name.focus(); return; }
@@ -1118,7 +1261,7 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'asgform') { const name = f.name.value.trim().replace(/\s*\([^)]*\)\s*$/, ''); const parts = Math.min(30, Math.max(1, parseInt(f.parts.value, 10) || 1)); if (!name) { f.name.focus(); return; }
     const dup = (S.items || []).some((x) => who(x.editor) === who(f.editor.value) && vKey(x.name) === vKey(name) && x.state !== 'done') || (S.assigned && S.assigned.has(`${who(f.editor.value)}|${vKey(name)}`));
     if (dup && !confirm(`"${name}" is already open for ${f.editor.value}. Assign it again?`)) return;
-    go(formLink({ editor: f.editor.value, client: f.client.value, name, result: 'assign', other: parts > 1 ? `PARTS ${parts}` : '' }), null, `Assigned ${parts > 1 ? `${parts} videos` : `"${name}"`} to ${f.editor.value}. It shows in their EOD within 10 minutes.`);
+    go(formLink({ editor: f.editor.value, client: f.client.value, name, result: 'assign', other: [parts > 1 ? `PARTS ${parts}` : '', f.due.value ? `DUE ${f.due.value}` : ''].filter(Boolean).join(' · ') }), null, `Assigned ${parts > 1 ? `${parts} videos` : `"${name}"`} to ${f.editor.value}, due ${nice(f.due.value)}. It shows in their EOD within 10 minutes.`);
     $('#asg').close(); return; }
   if (f.id === 'fixform') { const z = S.fixT; if (!z) return; const o = z.kind === 'bare' ? { v: Math.max(0, Math.round(Number(f.v.value) || 0)), c: f.c.value } : { n: f.n.value.trim(), c: f.c.value }; if (z.kind === 'item' && !o.n) return; saveFix(z, o); $('#fixd').close(); return; }
   if (f.dataset.revk) { const x = find(f.dataset.revk); const note = f.note.value.trim(); if (!x || !note) return;
