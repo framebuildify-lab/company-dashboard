@@ -468,7 +468,7 @@ const SHEETS = { eod: ['1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k', '1OoiTvZ4
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScLaL3_wgJmIq2gEssljmw7rgcB5QLMNZPY7PIaeW5wUQppxA/viewform';
 const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 1416180093, name: 325503319, result: 2094603367, round: 506462524, notes: 1322960637, cause: 2030159497, other: 15658426 };
 const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy', 'Kazi Hasan Islam'];
-let CLIENTS = ['YSO Ecommerce', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
+let CLIENTS = ['YSO Ecommerce', 'NOVA', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
 const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision', assign: 'Assigned – new video', qc: 'QC checked' };
 // New video system (22 Dec 2026): the PM assigns each video here; it then shows in that editor's EOD dropdown (video-system.gs).
 const SYS_FROM = '2026-12-23'; const ASSIGN_RE = /^assigned/i; const QC_RE = /^qc checked/i; const MAX_LEN = 15 * 60;
@@ -1163,7 +1163,7 @@ async function load() {
   else try {
     // Clients and weekly targets follow the CEO dashboard (8 Dec 2026): it writes its active clients to this sheet. The built-in list stays if it can't load.
     await sheetRows(mcp, CLIENT_SHEET).then((rows) => { const cs = rows.slice(1).map((r) => [String(r[0] ?? '').trim(), Number(r[2]) || 0]).filter((r) => r[0]); NOTARGET = new Set(rows.slice(1).filter((r) => /^sample$/i.test(String(r[1] ?? '').trim())).map((r) => String(r[0]).trim()));
-      if (cs.length) { CLIENTS = cs.map((r) => r[0]); TARGETS = Object.fromEntries(cs); const sel = $('#a-cl'); if (sel) sel.innerHTML = CLIENTS.map((x) => `<option>${esc(x)}</option>`).join(''); } }).catch(() => {});
+      if (cs.length) { CLIENTS = cs.map((r) => r[0]); TARGETS = Object.fromEntries(cs); ['#a-cl', '#g-cl'].forEach((id) => { const sel = $(id); if (sel) { const was = sel.value; sel.innerHTML = CLIENTS.map((x) => `<option>${esc(x)}</option>`).join(''); if (CLIENTS.includes(was)) sel.value = was; } }); } }).catch(() => {});
     const eods = (await Promise.all(SHEETS.eod.map((id, src) => readSheet(mcp, id).then((rs) => rs.map((r) => ({ ...r, src }))).catch(() => [])))).flat();
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
     const bh = await readSheet(mcp, BEHIND_SHEET).then((rs) => rs.map((r) => ({ client: r.txt('client'), week: r.txt('week'), why: r.txt('why is this client behind'), pm: r.txt('project manager') }))).catch(() => null);
