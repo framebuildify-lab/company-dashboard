@@ -482,7 +482,8 @@ const SHEETS = { eod: ['1htWgDxDA1b7XAe46hIHwAvtdcEKbEjMcbDoJfjjCD2k', '1OoiTvZ4
 // The Client & Editor Input form: its pre-fill field numbers and exact choices.
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScLaL3_wgJmIq2gEssljmw7rgcB5QLMNZPY7PIaeW5wUQppxA/viewform';
 const F = { date: 1499862404, pm: 25510002, editor: 1807527145, client: 1416180093, name: 325503319, result: 2094603367, round: 506462524, notes: 1322960637, cause: 2030159497, other: 15658426 };
-const EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy', 'Kazi Hasan'];
+let SMMA_EDS = ['oliur', 'joy']; // editors kept out of Assign video (SMMA counts batches, not named videos)
+let EDITORS = ['Arpon', 'Torikul', 'Jahid', 'Liton', 'Tushar', 'Adit', 'Oliur', 'Joy', 'Kazi Hasan'];
 let CLIENTS = ['YSO Ecommerce', 'NOVA', 'Zafira Organics LTD', 'Kittyspout', 'Timoo Armoo', 'Andrew', 'Cheddar', 'JAY'];
 const RESULT = { revision: 'Revision needed', done: 'Approved – content done', undo: 'Undo – cancel my last decision', assign: 'Assigned – new video', qc: 'QC checked' };
 // New video system (22 Dec 2026): the PM assigns each video here; it then shows in that editor's EOD dropdown (video-system.gs).
@@ -1179,6 +1180,8 @@ async function load() {
   else try {
     // Clients and weekly targets follow the CEO dashboard (8 Dec 2026): it writes its active clients to this sheet. The built-in list stays if it can't load.
     await sheetRows(mcp, CLIENT_SHEET).then((rows) => { const cs = rows.slice(1).map((r) => [String(r[0] ?? '').trim(), Number(r[2]) || 0]).filter((r) => r[0]); NOTARGET = new Set(rows.slice(1).filter((r) => /^sample$/i.test(String(r[1] ?? '').trim())).map((r) => String(r[0]).trim()));
+      const eds = rows.slice(1).map((r) => [String(r[4] ?? '').trim(), String(r[5] ?? '').trim()]).filter((r) => r[0]); // editors, filled by team-sync.gs from the CEO dashboard's Team
+      if (eds.length) { EDITORS = eds.map((r) => r[0]); SMMA_EDS = eds.filter((r) => /smma/i.test(r[1])).map((r) => r[0].toLowerCase()); fillEds(); }
       if (cs.length) { CLIENTS = cs.map((r) => r[0]); TARGETS = Object.fromEntries(cs); ['#a-cl', '#g-cl', '#r-cl'].forEach((id) => { const sel = $(id); if (sel) { const was = sel.value; sel.innerHTML = CLIENTS.map((x) => `<option>${esc(x)}</option>`).join(''); if (CLIENTS.includes(was)) sel.value = was; } }); } }).catch(() => {});
     const eods = (await Promise.all(SHEETS.eod.map((id, src) => readSheet(mcp, id).then((rs) => rs.map((r) => ({ ...r, src }))).catch(() => [])))).flat();
     S.pmeod = await readSheet(mcp, PMEOD_SHEET).then((rs) => rs.map((r) => ({ date: day(r.get('date')) || day(r.stamp), deliv: r.grid('videos delivered today'), status: r.grid('clients today'), why: r.txt('any client behind'), note: r.txt('anything to note about a client') }))).catch(() => null);
@@ -1323,8 +1326,9 @@ $('#batchform').addEventListener('input', syncBatch);
 { const pm = ls.get('pm'); if (pm) $('#pm').value = pm; }
 $('#a-ed').innerHTML = EDITORS.map((x) => `<option>${x}</option>`).join('');
 $('#a-cl').innerHTML = CLIENTS.map((x) => `<option>${x}</option>`).join('');
-$('#r-ed').innerHTML = EDITORS.map((x) => `<option>${x}</option>`).join('');
-$('#g-ed').innerHTML = EDITORS.filter((x) => !/^(oliur|joy)$/i.test(x)).map((x) => `<option>${x}</option>`).join('');
+function fillEds() { const opt = (xs, id) => { const sel = $(id); const was = sel.value; sel.innerHTML = xs.map((x) => `<option>${esc(x)}</option>`).join(''); if (xs.includes(was)) sel.value = was; };
+  opt(EDITORS, '#a-ed'); opt(EDITORS, '#r-ed'); opt(EDITORS.filter((x) => !SMMA_EDS.includes(x.toLowerCase())), '#g-ed'); }
+fillEds();
 $('#g-cl').innerHTML = $('#r-cl').innerHTML = CLIENTS.map((x) => `<option>${x}</option>`).join('');
 $('#a-byw').innerHTML = byChips('a-by'); $('#b-byw').innerHTML = byChips('b-by');
 $('#b-causes').innerHTML = CAUSES.map(([c], i) => `<label><input type="radio" name="cause" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`).join('');
